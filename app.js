@@ -14,7 +14,7 @@ var tasks=[
 var studs=[
 ["a","Radhin Arya Wijaya","UI/UX Designer","Menata alur dan pengalaman pengguna yang sederhana dan bermakna.",["Wireframe","User flow"],"https://radhin-portofolio.netlify.app/"],
 ["a","Siswa 02","UI Designer","Menyiapkan ide menjadi antarmuka digital yang konsisten dan mudah digunakan.",["UI design","Layout"]],
-["a","Siswa 03","Visual Designer","Mengolah detail visual agar setiap halaman terasa jelas dan selaras.",["Typography","Visual design"]],
+["a","Elysia Rizq Harahap","Visual Designer","Mengolah detail visual agar setiap halaman terasa jelas dan selaras.",["Typography","Visual design"], "https://cv-elysia-rizq-harahap.netlify.app/"],
 ["g","Siswa 04","Front-end Developer","Mengubah rancangan antarmuka menjadi halaman web yang responsif.",["HTML & CSS","Responsive"]],
 ["g","Fadhli Al Fajri","Web Developer","Menyusun komponen dan menghubungkan konten menjadi pengalaman yang utuh.",["JavaScript","Web development"], "https://my-profile-sable-phi.vercel.app/"],
 ["g","Fachri Alfarizky","Quality Assurance","Memastikan fitur, navigasi, dan tautan berfungsi sesuai kebutuhan.",["Testing","Documentation"]]];
