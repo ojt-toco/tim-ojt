@@ -119,6 +119,13 @@ export default function LoginPage({ currentUser, onLogin, onLogout, onShowToast 
               </button>
             </form>
 
+            <p className="sm mut" style={{ textAlign: "center", marginTop: "18px" }}>
+              Belum punya akun?{" "}
+              <Link to="/register" style={{ color: "var(--pri)", fontWeight: 600 }}>
+                Register
+              </Link>
+            </p>
+
             <div className="login-foot">
               <Link to="/" className="mut sm">
                 ← Kembali ke Beranda

@@ -93,9 +93,13 @@ footer .sm{font-size:11px;color:var(--mut)}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);background:var(--dark);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:30}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .hdr-actions{display:flex;align-items:center;gap:12px;flex-shrink:0}
-.btn-login{display:inline-flex;align-items:center;justify-content:center;padding:7px 14px;border-radius:9px;font-size:13px;font-weight:600;background:var(--pri);color:#fff;border:1px solid var(--pri);white-space:nowrap;transition:filter .15s}
+.btn-login,.btn-register{display:inline-flex;align-items:center;justify-content:center;padding:7px 14px;border-radius:9px;font-size:13px;font-weight:600;border:1px solid var(--pri);white-space:nowrap;transition:filter .15s,background .15s}
+.btn-login{background:var(--pri);color:#fff}
 .btn-login:hover{filter:brightness(.94)}
-.btn-login.active{background:var(--pri-s);color:var(--pri);border-color:var(--pri)}
+.btn-login.active{background:var(--pri-s);color:var(--pri)}
+.btn-register{background:transparent;color:var(--pri)}
+.btn-register:hover{background:var(--pri-s)}
+.btn-register.active{background:var(--pri);color:#fff}
 .login-sec{min-height:calc(100vh - 130px);display:flex;align-items:center}
 .login-wrap{display:flex;justify-content:center}
 .login-card{width:100%;max-width:420px;padding:28px}

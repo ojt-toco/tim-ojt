@@ -34,12 +34,20 @@ export default function Header({ currentUser, onLogout }) {
               Keluar
             </button>
           ) : (
-            <NavLink
-              to="/login"
-              className={({ isActive }) => `btn-login${isActive ? " active" : ""}`}
-            >
-              Login
-            </NavLink>
+            <>
+              <NavLink
+                to="/login"
+                className={({ isActive }) => `btn-login${isActive ? " active" : ""}`}
+              >
+                Login
+              </NavLink>
+              <NavLink
+                to="/register"
+                className={({ isActive }) => `btn-register${isActive ? " active" : ""}`}
+              >
+                Register
+              </NavLink>
+            </>
           )}
         </div>
       </div>
