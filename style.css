@@ -92,6 +92,26 @@ footer .w{display:flex;justify-content:space-between;align-items:center;padding-
 footer .sm{font-size:11px;color:var(--mut)}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);background:var(--dark);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:30}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.hdr-actions{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.btn-login{display:inline-flex;align-items:center;justify-content:center;padding:7px 14px;border-radius:9px;font-size:13px;font-weight:600;background:var(--pri);color:#fff;border:1px solid var(--pri);white-space:nowrap;transition:filter .15s}
+.btn-login:hover{filter:brightness(.94)}
+.btn-login.active{background:var(--pri-s);color:var(--pri);border-color:var(--pri)}
+.login-sec{min-height:calc(100vh - 130px);display:flex;align-items:center}
+.login-wrap{display:flex;justify-content:center}
+.login-card{width:100%;max-width:420px;padding:28px}
+.login-title{font-size:26px;margin:0 0 8px}
+.login-form{display:flex;flex-direction:column;gap:16px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13px;font-weight:500;color:var(--ink)}
+.input-wrap{position:relative;display:flex;align-items:center}
+.input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px}
+.input-wrap .input{padding-right:64px}
+.input:focus{outline:2px solid var(--pri);outline-offset:1px;border-color:var(--pri)}
+.pw-toggle{position:absolute;right:8px;border:0;background:transparent;color:var(--pri);font-size:12px;font-weight:600;padding:4px 8px;border-radius:6px}
+.pw-toggle:hover{background:var(--pri-s)}
+.login-err{font-size:13px;color:#d93848;font-weight:500}
+.login-submit{width:100%;justify-content:center;margin-top:4px}
+.login-foot{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);text-align:center}
 .page{display:none}.page.on{display:block}
 @media(max-width:760px){.split,.cols,.res{grid-template-columns:1fr}.g3,.g4,.g2{grid-template-columns:1fr 1fr}.tag{display:none}.step{grid-template-columns:32px 1fr}.step .r{grid-column:2;text-align:left}.step .d{grid-column:2}}
 @media(max-width:480px){.g3,.g4,.g2{grid-template-columns:1fr}.w{padding:0 18px}}

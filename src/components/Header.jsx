@@ -8,7 +8,7 @@ const navItems = [
   ["/siswa", "Daftar siswa"],
 ];
 
-export default function Header() {
+export default function Header({ currentUser, onLogout }) {
   return (
     <header>
       <div className="w">
@@ -27,7 +27,21 @@ export default function Header() {
             </NavLink>
           ))}
         </nav>
-        <span className="tag">ON THE JOB TRAINING</span>
+        <div className="hdr-actions">
+          <span className="tag">ON THE JOB TRAINING</span>
+          {currentUser ? (
+            <button type="button" className="btn-login active" onClick={onLogout} title={currentUser.email}>
+              Keluar
+            </button>
+          ) : (
+            <NavLink
+              to="/login"
+              className={({ isActive }) => `btn-login${isActive ? " active" : ""}`}
+            >
+              Login
+            </NavLink>
+          )}
+        </div>
       </div>
     </header>
   );
