@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { FiEye, FiEyeOff, FiLock, FiMail, FiUser } from "react-icons/fi";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { saveRegisteredUser } from "../utils/authStorage.js";
 
 export default function RegisterPage({ onShowToast }) {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     nama: "",
     email: "",
@@ -22,10 +24,14 @@ export default function RegisterPage({ onShowToast }) {
       return;
     }
 
-    console.log("Data registrasi siap dikirim:", formData);
+    saveRegisteredUser({
+      nama: formData.nama,
+      email: formData.email,
+    });
     if (onShowToast) {
       onShowToast(`Akun ${formData.nama} berhasil didaftarkan!`);
     }
+    navigate("/login");
   };
 
   const inputStyle = {

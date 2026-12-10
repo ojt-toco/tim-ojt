@@ -11,6 +11,11 @@ import RegisterPage from "./pages/RegisterPage.jsx";
 import SiswaPage from "./pages/SiswaPage.jsx";
 import TargetPage from "./pages/TargetPage.jsx";
 import TugasPage from "./pages/TugasPage.jsx";
+import {
+  clearStoredUser,
+  getStoredUser,
+  saveStoredUser,
+} from "./utils/authStorage.js";
 
 const routeTitles = {
   "/": "Beranda",
@@ -28,7 +33,7 @@ function App() {
     tasks.map((task) => task[5])
   );
   const [toastMessage, setToastMessage] = useState("");
-  const [currentUser, setCurrentUser] = useState(null);
+  const [currentUser, setCurrentUser] = useState(() => getStoredUser());
 
   const isAuthPage = pathname === "/register" || pathname === "/login";
 
@@ -45,7 +50,21 @@ function App() {
     return () => window.clearTimeout(timeout);
   }, [toastMessage]);
 
+  useEffect(() => {
+    const handleStorageChange = () => {
+      setCurrentUser(getStoredUser());
+    };
+
+    window.addEventListener("storage", handleStorageChange);
+    return () => window.removeEventListener("storage", handleStorageChange);
+  }, []);
+
   const showToast = (message) => setToastMessage(message);
+
+  const handleLogin = (user) => {
+    const savedUser = saveStoredUser(user);
+    setCurrentUser(savedUser);
+  };
 
   const changeTaskStatus = (index) => {
     const nextStatus = (taskStatuses[index] + 1) % statuses.length;
@@ -60,6 +79,7 @@ function App() {
   };
 
   const handleLogout = () => {
+    clearStoredUser();
     setCurrentUser(null);
     showToast("Anda telah keluar.");
   };
@@ -108,7 +128,7 @@ function App() {
             element={
               <LoginPage
                 currentUser={currentUser}
-                onLogin={setCurrentUser}
+                onLogin={handleLogin}
                 onLogout={handleLogout}
                 onShowToast={showToast}
               />
