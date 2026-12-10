@@ -8,6 +8,7 @@ import { logout } from "./services/api.js";
 import { statuses, tasks } from "./data/ojtData.js";
 import BerandaPage from "./pages/BerandaPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
+import ProfilePage from "./pages/ProfilePage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import SiswaPage from "./pages/SiswaPage.jsx";
 import TargetPage from "./pages/TargetPage.jsx";
@@ -23,6 +24,7 @@ const routeTitles = {
   "/target": "Target",
   "/tugas": "Tugas",
   "/siswa": "Siswa",
+  "/profile": "Profile",
   "/login": "Login",
   "/register": "Register",
 };
@@ -76,24 +78,18 @@ function App() {
       )
     );
 
-    showToast(`${tasks[index][0]} diubah menjadi${statuses[nextStatus]}`);
+    showToast(`${tasks[index][0]} diubah menjadi ${statuses[nextStatus]}`);
   };
 
   const handleLogout = () => {
     logout();
+    clearStoredUser();
     setCurrentUser(null);
-    showToast("Anda telah keluar.");
-    showToast(`${tasks[index][0]} diubah menjadi ${statuses[nextStatus]}`);
   };
 
   return (
     <>
-      {!isAuthPage && (
-        <Header
-          currentUser={currentUser}
-          onLogout={handleLogout}
-        />
-      )}
+      {!isAuthPage && <Header currentUser={currentUser} />}
 
       <main>
         <Routes>
@@ -113,7 +109,6 @@ function App() {
               <LoginPage
                 currentUser={currentUser}
                 onLogin={handleLogin}
-                onLogout={handleLogout}
                 onShowToast={showToast}
               />
             }
@@ -121,10 +116,28 @@ function App() {
 
           <Route
             path="/register"
-            element={<RegisterPage onShowToast={showToast} />}
+            element={
+              <RegisterPage
+                onLogin={handleLogin}
+                onShowToast={showToast}
+              />
+            }
           />
 
           {/* Halaman Terkunci (Wajib login) */}
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute currentUser={currentUser}>
+                <ProfilePage
+                  currentUser={currentUser}
+                  onLogout={handleLogout}
+                  onShowToast={showToast}
+                />
+              </ProtectedRoute>
+            }
+          />
+
           <Route
             path="/target"
             element={

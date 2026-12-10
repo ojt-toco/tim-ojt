@@ -2,8 +2,9 @@ import { useState } from "react";
 import { FiEye, FiEyeOff, FiLock, FiMail, FiUser } from "react-icons/fi";
 import { Link, useNavigate } from "react-router-dom";
 import { register } from "../services/api";
+import { saveRegisteredUser } from "../utils/authStorage.js";
 
-export default function RegisterPage({ onShowToast }) {
+export default function RegisterPage({ onLogin, onShowToast }) {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     nama: "",
@@ -19,40 +20,63 @@ export default function RegisterPage({ onShowToast }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const trimmedNama = formData.nama.trim();
+    const trimmedEmail = formData.email.trim();
+
+    if (!trimmedNama) {
+      onShowToast?.("Nama lengkap wajib diisi");
+      return;
+    }
 
     if (formData.password.length < 8) {
-      if (onShowToast) onShowToast("Password minimal 8 karakter");
+      onShowToast?.("Password minimal 8 karakter");
       return;
     }
 
     setIsSubmitting(true);
     try {
-      await register({
-        name: formData.nama.trim(),
-        email: formData.email.trim(),
+      const data = await register({
+        name: trimmedNama,
+        email: trimmedEmail,
         password: formData.password,
       });
 
-      if (onShowToast) {
-        onShowToast(`Akun ${formData.nama.trim()} berhasil didaftarkan!`);
-      }
+      // Simpan ke authStorage lokal sebagai cadangan
+      saveRegisteredUser?.({
+        nama: trimmedNama,
+        email: trimmedEmail,
+      });
+
+      const resolvedNama =
+        data?.user?.nama ||
+        data?.user?.name ||
+        data?.user?.username ||
+        trimmedNama;
+
+      const userPayload = {
+        ...(data?.user || {}),
+        email: data?.user?.email || trimmedEmail,
+        nama: resolvedNama,
+        username: data?.user?.username || resolvedNama,
+      };
+
+      // Simpan user ke localStorage & langsung login
+      localStorage.setItem("user", JSON.stringify(userPayload));
+      onLogin?.(userPayload);
+
+      onShowToast?.(`Akun ${resolvedNama} berhasil didaftarkan & masuk!`);
       navigate("/");
     } catch (error) {
       const message =
-        error.response?.data?.error || "Registrasi gagal, silakan coba lagi.";
-      if (onShowToast) onShowToast(message);
+        error.response?.data?.error ||
+        error.message ||
+        "Registrasi gagal, silakan coba lagi.";
+      onShowToast?.(message);
     } finally {
       setIsSubmitting(false);
-      saveRegisteredUser({
-        nama: formData.nama,
-        email: formData.email,
-      });
-      if (onShowToast) {
-        onShowToast(`Akun ${formData.nama} berhasil didaftarkan!`);
-      }
-      navigate("/login");
-    };
-  }
+    }
+  };
+
   const inputStyle = {
     width: "100%",
     padding: "11px 14px 11px 40px",
@@ -104,7 +128,8 @@ export default function RegisterPage({ onShowToast }) {
             Buat akun baru.
           </h2>
           <p className="sm mut" style={{ maxWidth: "380px", margin: "0 auto" }}>
-            Daftarkan akun anggota OJT untuk mengelola profil CV dan memantau progres harian.
+            Daftarkan akun anggota OJT untuk mengelola profil CV dan memantau
+            progres harian.
           </p>
         </div>
 
@@ -174,9 +199,7 @@ export default function RegisterPage({ onShowToast }) {
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={
-                    showPassword
-                      ? "Sembunyikan password"
-                      : "Tampilkan password"
+                    showPassword ? "Sembunyikan password" : "Tampilkan password"
                   }
                   style={{
                     position: "absolute",
@@ -215,10 +238,7 @@ export default function RegisterPage({ onShowToast }) {
             style={{ textAlign: "center", marginTop: "18px" }}
           >
             Sudah punya akun?{" "}
-            <Link
-              to="/login"
-              style={{ color: "var(--pri)", fontWeight: 600 }}
-            >
+            <Link to="/login" style={{ color: "var(--pri)", fontWeight: 600 }}>
               Masuk di sini
             </Link>
           </p>
