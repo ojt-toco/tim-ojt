@@ -81,9 +81,9 @@ function App() {
 
   const handleLogout = () => {
     logout();
+    clearStoredUser();
     setCurrentUser(null);
     showToast("Anda telah keluar.");
-    showToast(`${tasks[index][0]} diubah menjadi ${statuses[nextStatus]}`);
   };
 
   return (

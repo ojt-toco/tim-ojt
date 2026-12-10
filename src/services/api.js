@@ -3,7 +3,7 @@ import axios from "axios";
 const TOKEN_STORAGE_KEY = "token";
 
 export const api = axios.create({
-  baseURL: "http://localhost:3000",
+  baseURL: "https://backend-sma.ojttracker.workers.dev",
   headers: {
     "Content-Type": "application/json",
   },
