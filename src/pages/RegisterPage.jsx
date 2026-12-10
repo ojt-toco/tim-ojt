@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { register } from "../services/api";
 
 export default function RegisterPage({ onShowToast }) {
-  const navigate = useNavigate()
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     nama: "",
     email: "",
@@ -43,9 +43,16 @@ export default function RegisterPage({ onShowToast }) {
       if (onShowToast) onShowToast(message);
     } finally {
       setIsSubmitting(false);
-    }
-  };
-
+      saveRegisteredUser({
+        nama: formData.nama,
+        email: formData.email,
+      });
+      if (onShowToast) {
+        onShowToast(`Akun ${formData.nama} berhasil didaftarkan!`);
+      }
+      navigate("/login");
+    };
+  }
   const inputStyle = {
     width: "100%",
     padding: "11px 14px 11px 40px",

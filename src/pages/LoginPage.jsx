@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { login } from "../services/api";
 import { FiEye, FiEyeOff } from "react-icons/fi";
+import { findRegisteredUser } from "../utils/authStorage.js";
 
 export default function LoginPage({ currentUser, onLogin, onLogout, onShowToast }) {
   const navigate = useNavigate();
@@ -39,6 +40,14 @@ export default function LoginPage({ currentUser, onLogin, onLogout, onShowToast 
     } finally {
       setIsSubmitting(false);
     }
+    const registeredUser = findRegisteredUser(trimmedEmail);
+    const userPayload = registeredUser
+      ? { email: registeredUser.email, nama: registeredUser.nama }
+      : { email: trimmedEmail };
+
+    onLogin(userPayload);
+    onShowToast?.(`Berhasil masuk sebagai ${userPayload.nama || userPayload.email}`);
+    navigate("/");
   };
 
   if (currentUser) {
@@ -50,7 +59,13 @@ export default function LoginPage({ currentUser, onLogin, onLogout, onShowToast 
               <div className="eyebrow">SESI AKTIF</div>
               <h1 className="login-title">Sudah masuk</h1>
               <p className="mut sm" style={{ marginBottom: 20 }}>
-                Anda sedang masuk sebagai <strong>{currentUser.email}</strong>.
+                Anda sedang masuk sebagai{" "}
+                <strong>
+                  {currentUser.nama
+                    ? `${currentUser.nama} (${currentUser.email})`
+                    : currentUser.email}
+                </strong>
+                .
               </p>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                 <Link className="btn p" to="/">

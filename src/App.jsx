@@ -1,8 +1,8 @@
-
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Footer from "./components/Footer.jsx";
 import Header from "./components/Header.jsx";
+import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import Toast from "./components/Toast.jsx";
 import { logout } from "./services/api.js";
 import { statuses, tasks } from "./data/ojtData.js";
@@ -12,6 +12,11 @@ import RegisterPage from "./pages/RegisterPage.jsx";
 import SiswaPage from "./pages/SiswaPage.jsx";
 import TargetPage from "./pages/TargetPage.jsx";
 import TugasPage from "./pages/TugasPage.jsx";
+import {
+  clearStoredUser,
+  getStoredUser,
+  saveStoredUser,
+} from "./utils/authStorage.js";
 
 const routeTitles = {
   "/": "Beranda",
@@ -29,7 +34,7 @@ function App() {
     tasks.map((task) => task[5])
   );
   const [toastMessage, setToastMessage] = useState("");
-  const [currentUser, setCurrentUser] = useState(null);
+  const [currentUser, setCurrentUser] = useState(() => getStoredUser());
 
   const isAuthPage = pathname === "/register" || pathname === "/login";
 
@@ -46,7 +51,21 @@ function App() {
     return () => window.clearTimeout(timeout);
   }, [toastMessage]);
 
+  useEffect(() => {
+    const handleStorageChange = () => {
+      setCurrentUser(getStoredUser());
+    };
+
+    window.addEventListener("storage", handleStorageChange);
+    return () => window.removeEventListener("storage", handleStorageChange);
+  }, []);
+
   const showToast = (message) => setToastMessage(message);
+
+  const handleLogin = (user) => {
+    const savedUser = saveStoredUser(user);
+    setCurrentUser(savedUser);
+  };
 
   const changeTaskStatus = (index) => {
     const nextStatus = (taskStatuses[index] + 1) % statuses.length;
@@ -64,6 +83,7 @@ function App() {
     logout();
     setCurrentUser(null);
     showToast("Anda telah keluar.");
+    showToast(`${tasks[index][0]} diubah menjadi ${statuses[nextStatus]}`);
   };
 
   return (
@@ -77,6 +97,7 @@ function App() {
 
       <main>
         <Routes>
+          {/* Halaman Publik (Bisa diakses tanpa login) */}
           <Route
             path="/"
             element={
@@ -86,31 +107,12 @@ function App() {
             }
           />
 
-          <Route path="/target" element={<TargetPage />} />
-
-          <Route
-            path="/tugas"
-            element={
-              <TugasPage
-                taskFilter={taskFilter}
-                onFilterChange={setTaskFilter}
-                taskStatuses={taskStatuses}
-                onChangeTaskStatus={changeTaskStatus}
-              />
-            }
-          />
-
-          <Route
-            path="/siswa"
-            element={<SiswaPage onShowToast={showToast} />}
-          />
-
           <Route
             path="/login"
             element={
               <LoginPage
                 currentUser={currentUser}
-                onLogin={setCurrentUser}
+                onLogin={handleLogin}
                 onLogout={handleLogout}
                 onShowToast={showToast}
               />
@@ -120,6 +122,39 @@ function App() {
           <Route
             path="/register"
             element={<RegisterPage onShowToast={showToast} />}
+          />
+
+          {/* Halaman Terkunci (Wajib login) */}
+          <Route
+            path="/target"
+            element={
+              <ProtectedRoute currentUser={currentUser}>
+                <TargetPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/tugas"
+            element={
+              <ProtectedRoute currentUser={currentUser}>
+                <TugasPage
+                  taskFilter={taskFilter}
+                  onFilterChange={setTaskFilter}
+                  taskStatuses={taskStatuses}
+                  onChangeTaskStatus={changeTaskStatus}
+                />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/siswa"
+            element={
+              <ProtectedRoute currentUser={currentUser}>
+                <SiswaPage onShowToast={showToast} />
+              </ProtectedRoute>
+            }
           />
 
           <Route path="*" element={<Navigate to="/" replace />} />
