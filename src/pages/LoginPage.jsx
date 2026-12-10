@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { login } from "../services/api";
+import { FiEye, FiEyeOff } from "react-icons/fi";
 
 export default function LoginPage({ currentUser, onLogin, onLogout, onShowToast }) {
   const navigate = useNavigate();
@@ -7,24 +9,36 @@ export default function LoginPage({ currentUser, onLogin, onLogout, onShowToast 
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const trimmedEmail = email.trim();
 
     if (!trimmedEmail) {
-      setError("Email atau username wajib diisi.");
+      setError("Email wajib diisi.");
       return;
     }
-    if (password.length < 4) {
-      setError("Kata sandi minimal 4 karakter.");
+    if (!password) {
+      setError("Kata sandi wajib diisi.");
       return;
     }
 
     setError("");
-    onLogin({ email: trimmedEmail });
-    onShowToast?.(`Berhasil masuk sebagai ${trimmedEmail}`);
-    navigate("/");
+    setIsSubmitting(true);
+    try {
+      const data = await login({ email: trimmedEmail, password });
+      const user = data?.user || { email: trimmedEmail };
+      onLogin(user);
+      onShowToast?.(`Berhasil masuk sebagai ${user.email || trimmedEmail}`);
+      navigate("/");
+    } catch (err) {
+      setError(
+        err.response?.data?.error || "Login gagal, silakan coba lagi."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (currentUser) {
@@ -73,7 +87,7 @@ export default function LoginPage({ currentUser, onLogin, onLogout, onShowToast 
 
             <form className="login-form" onSubmit={handleSubmit} noValidate>
               <div className="field">
-                <label htmlFor="login-email">Email atau Username</label>
+                <label htmlFor="login-email">Email</label>
                 <input
                   id="login-email"
                   type="text"
@@ -103,7 +117,7 @@ export default function LoginPage({ currentUser, onLogin, onLogout, onShowToast 
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"}
                   >
-                    {showPassword ? "Tutup" : "Lihat"}
+                    {showPassword ? <FiEye/> : <FiEyeOff/>}
                   </button>
                 </div>
               </div>
@@ -114,8 +128,8 @@ export default function LoginPage({ currentUser, onLogin, onLogout, onShowToast 
                 </p>
               ) : null}
 
-              <button type="submit" className="btn p login-submit">
-                Login →
+              <button type="submit" className="btn p login-submit" disabled={isSubmitting}>
+                {isSubmitting ? "Memproses..." : "Login →"}
               </button>
             </form>
 

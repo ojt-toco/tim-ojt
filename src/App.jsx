@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Footer from "./components/Footer.jsx";
 import Header from "./components/Header.jsx";
 import Toast from "./components/Toast.jsx";
+import { logout } from "./services/api.js";
 import { statuses, tasks } from "./data/ojtData.js";
 import BerandaPage from "./pages/BerandaPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
@@ -60,6 +61,7 @@ function App() {
   };
 
   const handleLogout = () => {
+    logout();
     setCurrentUser(null);
     showToast("Anda telah keluar.");
   };

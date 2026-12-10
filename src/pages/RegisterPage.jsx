@@ -1,30 +1,48 @@
 import { useState } from "react";
 import { FiEye, FiEyeOff, FiLock, FiMail, FiUser } from "react-icons/fi";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { register } from "../services/api";
 
 export default function RegisterPage({ onShowToast }) {
+  const navigate = useNavigate()
   const [formData, setFormData] = useState({
     nama: "",
     email: "",
     password: "",
   });
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (formData.password.length < 6) {
-      if (onShowToast) onShowToast("Password minimal 6 karakter");
+    if (formData.password.length < 8) {
+      if (onShowToast) onShowToast("Password minimal 8 karakter");
       return;
     }
 
-    console.log("Data registrasi siap dikirim:", formData);
-    if (onShowToast) {
-      onShowToast(`Akun ${formData.nama} berhasil didaftarkan!`);
+    setIsSubmitting(true);
+    try {
+      await register({
+        name: formData.nama.trim(),
+        email: formData.email.trim(),
+        password: formData.password,
+      });
+
+      if (onShowToast) {
+        onShowToast(`Akun ${formData.nama.trim()} berhasil didaftarkan!`);
+      }
+      navigate("/");
+    } catch (error) {
+      const message =
+        error.response?.data?.error || "Registrasi gagal, silakan coba lagi.";
+      if (onShowToast) onShowToast(message);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -139,7 +157,7 @@ export default function RegisterPage({ onShowToast }) {
                   value={formData.password}
                   onChange={handleChange}
                   required
-                  placeholder="Minimal 6 karakter"
+                  placeholder="Minimal 8 karakter"
                   style={{
                     ...inputStyle,
                     paddingRight: "42px",
@@ -174,13 +192,14 @@ export default function RegisterPage({ onShowToast }) {
             <button
               type="submit"
               className="btn p"
+              disabled={isSubmitting}
               style={{
                 width: "100%",
                 justifyContent: "center",
                 marginTop: "6px",
               }}
             >
-              Daftar
+              {isSubmitting ? "Mendaftar..." : "Daftar"}
             </button>
           </form>
 
