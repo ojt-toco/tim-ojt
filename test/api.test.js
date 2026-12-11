@@ -248,3 +248,75 @@ test('register creates a new user and allows logging in with those credentials',
   });
   assert.equal(tasksResponse.status, 200);
 });
+
+test('tasks enforce creator/admin ownership and allow editing code', async () => {
+  const userARes = await fetch(`${baseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      name: 'User A',
+      email: 'usera@example.test',
+      password: 'password1234',
+    }),
+  });
+  const userA = await userARes.json();
+
+  const userBRes = await fetch(`${baseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      name: 'User B',
+      email: 'userb@example.test',
+      password: 'password1234',
+    }),
+  });
+  const userB = await userBRes.json();
+
+  const createdRes = await fetch(`${baseUrl}/api/tasks`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${userA.token}`,
+    },
+    body: JSON.stringify({
+      code: 'AG-01',
+      title: 'Desain Beranda',
+      team: 'antigravity',
+      status: 'todo',
+    }),
+  });
+  assert.equal(createdRes.status, 201);
+  const created = await createdRes.json();
+  assert.equal(created.code, 'AG-01');
+  assert.equal(created.createdBy, userA.user.id);
+
+  const forbiddenEdit = await fetch(`${baseUrl}/api/tasks/${created.id}`, {
+    method: 'PATCH',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${userB.token}`,
+    },
+    body: JSON.stringify({ code: 'AG-99' }),
+  });
+  assert.equal(forbiddenEdit.status, 403);
+
+  const forbiddenDelete = await fetch(`${baseUrl}/api/tasks/${created.id}`, {
+    method: 'DELETE',
+    headers: { authorization: `Bearer ${userB.token}` },
+  });
+  assert.equal(forbiddenDelete.status, 403);
+
+  const ownerEdit = await fetch(`${baseUrl}/api/tasks/${created.id}`, {
+    method: 'PATCH',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${userA.token}`,
+    },
+    body: JSON.stringify({ code: 'AG-02', status: 'done' }),
+  });
+  assert.equal(ownerEdit.status, 200);
+  assert.equal((await ownerEdit.json()).code, 'AG-02');
+
+  const adminDelete = await request(`/api/tasks/${created.id}`, { method: 'DELETE' });
+  assert.equal(adminDelete.status, 200);
+});

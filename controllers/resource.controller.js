@@ -3,7 +3,7 @@ const { randomUUID } = require("node:crypto");
 const schemas = {
   tasks: {
     required: ["title", "team", "status"],
-    optional: ["description", "assignee"],
+    optional: ["code", "description", "assignee"],
     validate: {
       team: (value) => ["antigravity", "gemini"].includes(value),
       status: (value) => ["todo", "in_progress", "done"].includes(value),
@@ -65,6 +65,12 @@ function validateRecord(resource, input, partial = false) {
   return null;
 }
 
+function canModifyRecord(existing, user) {
+  if (!user) return false;
+  if (user.role === "admin") return true;
+  return Boolean(existing.createdBy && existing.createdBy === user.sub);
+}
+
 function createResourceController(resource, store) {
   return {
     async list(_req, res, next) {
@@ -92,6 +98,7 @@ function createResourceController(resource, store) {
         const record = await store.create(resource, {
           id: randomUUID(),
           ...req.body,
+          createdBy: req.user?.sub || null,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         });
@@ -105,12 +112,17 @@ function createResourceController(resource, store) {
       if (validationError)
         return res.status(400).json({ error: validationError });
       try {
+        const existing = await store.get(resource, req.params.id);
+        if (!existing)
+          return res.status(404).json({ error: "Data tidak ditemukan." });
+        if (!canModifyRecord(existing, req.user))
+          return res.status(403).json({
+            error: "Anda tidak memiliki izin untuk mengubah data ini.",
+          });
         const record = await store.update(resource, req.params.id, {
           ...req.body,
           updatedAt: new Date().toISOString(),
         });
-        if (!record)
-          return res.status(404).json({ error: "Data tidak ditemukan." });
         return res.json(record);
       } catch (error) {
         return next(error);
@@ -118,6 +130,13 @@ function createResourceController(resource, store) {
     },
     async remove(req, res, next) {
       try {
+        const existing = await store.get(resource, req.params.id);
+        if (!existing)
+          return res.status(404).json({ error: "Data tidak ditemukan." });
+        if (!canModifyRecord(existing, req.user))
+          return res.status(403).json({
+            error: "Anda tidak memiliki izin untuk menghapus data ini.",
+          });
         if (resource === "students") {
           const achievements = await store.list("achievements");
           if (achievements.some((item) => item.studentId === req.params.id)) {
