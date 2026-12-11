@@ -11,6 +11,7 @@ import LoginPage from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import SiswaPage from "./pages/SiswaPage.jsx";
 import TargetPage from "./pages/TargetPage.jsx";
+import TugasFormPage from "./pages/TugasFormPage.jsx";
 import TugasPage from "./pages/TugasPage.jsx";
 import {
   clearStoredUser,
@@ -22,6 +23,7 @@ const routeTitles = {
   "/": "Beranda",
   "/target": "Target",
   "/tugas": "Tugas",
+  "/tugas/tambah": "Tambah Tugas",
   "/siswa": "Siswa",
   "/login": "Login",
   "/register": "Register",
@@ -39,7 +41,9 @@ function App() {
   const isAuthPage = pathname === "/register" || pathname === "/login";
 
   useEffect(() => {
-    const pageTitle = routeTitles[pathname] || "Beranda";
+    const pageTitle = pathname.startsWith("/tugas/edit/")
+      ? "Edit Tugas"
+      : routeTitles[pathname] || "Beranda";
     document.title = `${pageTitle} • toco.id`;
     window.scrollTo(0, 0);
   }, [pathname]);
@@ -76,7 +80,7 @@ function App() {
       )
     );
 
-    showToast(`${tasks[index][0]} diubah menjadi${statuses[nextStatus]}`);
+    showToast(`${tasks[index][0]} diubah menjadi ${statuses[nextStatus]}`);
   };
 
   const handleLogout = () => {
@@ -148,7 +152,26 @@ function App() {
                   onFilterChange={setTaskFilter}
                   taskStatuses={taskStatuses}
                   onChangeTaskStatus={changeTaskStatus}
+                  onShowToast={showToast}
                 />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/tugas/tambah"
+            element={
+              <ProtectedRoute currentUser={currentUser}>
+                <TugasFormPage onShowToast={showToast} />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/tugas/edit/:id"
+            element={
+              <ProtectedRoute currentUser={currentUser}>
+                <TugasFormPage onShowToast={showToast} />
               </ProtectedRoute>
             }
           />
