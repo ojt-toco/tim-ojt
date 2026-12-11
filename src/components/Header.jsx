@@ -18,8 +18,8 @@ export default function Header({ currentUser }) {
         <nav className="nav">
           <NavLink to="/">Beranda</NavLink>
           <NavLink to="/target">Target</NavLink>
-          <NavLink to="/tugas">Tugas</NavLink>
-          <NavLink to="/siswa">Siswa</NavLink>
+          <NavLink to="/tugas">Tugas tim</NavLink>
+          <NavLink to="/siswa">Daftar siswa</NavLink>
         </nav>
 
         <div className="hd-act" style={{ display: "flex", alignItems: "center", gap: "10px" }}>

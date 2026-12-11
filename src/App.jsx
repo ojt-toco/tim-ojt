@@ -9,6 +9,7 @@ import BerandaPage from "./pages/BerandaPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
+import SiswaFormPage from "./pages/SiswaFormPage.jsx";
 import SiswaPage from "./pages/SiswaPage.jsx";
 import TargetPage from "./pages/TargetPage.jsx";
 import TaskFormPage from "./pages/TaskFormPage.jsx";
@@ -24,10 +25,11 @@ import {
 const routeTitles = {
   "/": "Beranda",
   "/target": "Target",
-  "/tugas": "Tugas",
+  "/tugas": "Tugas tim",
   "/tugas/tambah": "Tambah Tugas",
   "/tugas/antigravity/tambah": "Tambah Tugas",
-  "/siswa": "Siswa",
+  "/siswa": "Daftar siswa",
+  "/siswa/tambah": "Tambah Siswa",
   "/profile": "Profile",
   "/login": "Login",
   "/register": "Register",
@@ -49,7 +51,9 @@ function App() {
       pathname.startsWith("/tugas/edit/") ||
       pathname.startsWith("/tugas/antigravity/edit/")
         ? "Edit Tugas"
-        : routeTitles[pathname] || "Beranda";
+        : pathname.startsWith("/siswa/edit/")
+          ? "Edit Siswa"
+          : routeTitles[pathname] || "Beranda";
     document.title = `${pageTitle} • toco.id`;
     window.scrollTo(0, 0);
   }, [pathname]);
@@ -208,6 +212,24 @@ function App() {
             element={
               <ProtectedRoute currentUser={currentUser}>
                 <SiswaPage onShowToast={showToast} />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/siswa/tambah"
+            element={
+              <ProtectedRoute currentUser={currentUser}>
+                <SiswaFormPage onShowToast={showToast} />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/siswa/edit/:id"
+            element={
+              <ProtectedRoute currentUser={currentUser}>
+                <SiswaFormPage onShowToast={showToast} />
               </ProtectedRoute>
             }
           />

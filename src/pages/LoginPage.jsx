@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { login } from "../services/api";
+import { findRegisteredUser } from "../utils/authStorage.js";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 
 function getUserInitial(user) {
