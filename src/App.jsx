@@ -4,7 +4,6 @@ import Footer from "./components/Footer.jsx";
 import Header from "./components/Header.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import Toast from "./components/Toast.jsx";
-import { logout } from "./services/api.js";
 import { statuses, tasks } from "./data/ojtData.js";
 import BerandaPage from "./pages/BerandaPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
@@ -12,8 +11,10 @@ import ProfilePage from "./pages/ProfilePage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import SiswaPage from "./pages/SiswaPage.jsx";
 import TargetPage from "./pages/TargetPage.jsx";
+import TaskFormPage from "./pages/TaskFormPage.jsx";
 import TugasFormPage from "./pages/TugasFormPage.jsx";
 import TugasPage from "./pages/TugasPage.jsx";
+import { logout } from "./services/api.js";
 import {
   clearStoredUser,
   getStoredUser,
@@ -25,6 +26,7 @@ const routeTitles = {
   "/target": "Target",
   "/tugas": "Tugas",
   "/tugas/tambah": "Tambah Tugas",
+  "/tugas/antigravity/tambah": "Tambah Tugas",
   "/siswa": "Siswa",
   "/profile": "Profile",
   "/login": "Login",
@@ -43,9 +45,11 @@ function App() {
   const isAuthPage = pathname === "/register" || pathname === "/login";
 
   useEffect(() => {
-    const pageTitle = pathname.startsWith("/tugas/edit/")
-      ? "Edit Tugas"
-      : routeTitles[pathname] || "Beranda";
+    const pageTitle =
+      pathname.startsWith("/tugas/edit/") ||
+      pathname.startsWith("/tugas/antigravity/edit/")
+        ? "Edit Tugas"
+        : routeTitles[pathname] || "Beranda";
     document.title = `${pageTitle} • toco.id`;
     window.scrollTo(0, 0);
   }, [pathname]);
@@ -101,9 +105,7 @@ function App() {
           <Route
             path="/"
             element={
-              <BerandaPage
-                onSelectTeamTasks={() => setTaskFilter("all")}
-              />
+              <BerandaPage onSelectTeamTasks={() => setTaskFilter("all")} />
             }
           />
 
@@ -121,10 +123,7 @@ function App() {
           <Route
             path="/register"
             element={
-              <RegisterPage
-                onLogin={handleLogin}
-                onShowToast={showToast}
-              />
+              <RegisterPage onLogin={handleLogin} onShowToast={showToast} />
             }
           />
 
@@ -166,6 +165,7 @@ function App() {
             }
           />
 
+          {/* Form CRUD Team Gemini */}
           <Route
             path="/tugas/tambah"
             element={
@@ -180,6 +180,25 @@ function App() {
             element={
               <ProtectedRoute currentUser={currentUser}>
                 <TugasFormPage onShowToast={showToast} />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Form CRUD Team Antigravity */}
+          <Route
+            path="/tugas/antigravity/tambah"
+            element={
+              <ProtectedRoute currentUser={currentUser}>
+                <TaskFormPage onShowToast={showToast} />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/tugas/antigravity/edit/:id"
+            element={
+              <ProtectedRoute currentUser={currentUser}>
+                <TaskFormPage onShowToast={showToast} />
               </ProtectedRoute>
             }
           />
