@@ -1,65 +1,54 @@
 import { Link, NavLink } from "react-router-dom";
-import Logo from "./Logo.jsx";
 
-const publicNavItems = [
-  ["/", "Beranda"],
-];
+function getUserInitial(user) {
+  const name = user?.nama || user?.username || user?.name || user?.email || "U";
+  return name.trim().charAt(0).toUpperCase() || "U";
+}
 
-const protectedNavItems = [
-  ["/target", "Target OJT"],
-  ["/tugas", "Tugas tim"],
-  ["/siswa", "Daftar siswa"],
-];
-
-export default function Header({ currentUser, onLogout }) {
-  const visibleNavItems = currentUser
-    ? [...publicNavItems, ...protectedNavItems]
-    : publicNavItems;
+export default function Header({ currentUser }) {
+  const initial = getUserInitial(currentUser);
 
   return (
-    <header>
-      <div className="w">
-        <Link to="/">
-          <Logo />
+    <header className="hd">
+      <div className="w hd-in">
+        <Link to="/" className="logo">
+          OJT <span>/ TOCO</span>
         </Link>
-        <nav aria-label="Navigasi utama">
-          {visibleNavItems.map(([to, label]) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === "/"}
-              className={({ isActive }) => (isActive ? "on" : "")}
-            >
-              {label}
-            </NavLink>
-          ))}
+
+        <nav className="nav">
+          <NavLink to="/">Beranda</NavLink>
+          <NavLink to="/target">Target</NavLink>
+          <NavLink to="/tugas">Tugas</NavLink>
+          <NavLink to="/siswa">Siswa</NavLink>
         </nav>
-        <div className="hdr-actions">
-          <span className="tag">ON THE JOB TRAINING</span>
+
+        <div className="hd-act" style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           {currentUser ? (
-            <button
-              type="button"
-              className="btn-login active"
-              onClick={onLogout}
-              title={currentUser.email}
+            <Link
+              to="/profile"
+              aria-label="Profile Page"
+              title="Profile Page"
+              style={{
+                width: "34px",
+                height: "34px",
+                borderRadius: "50%",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: "15px",
+                fontWeight: 700,
+                background: "var(--pri, #2563eb)",
+                color: "#fff",
+                textDecoration: "none",
+                userSelect: "none",
+              }}
             >
-              Keluar
-            </button>
+              {initial}
+            </Link>
           ) : (
-            <>
-              <NavLink
-                to="/login"
-                className={({ isActive }) => `btn-login${isActive ? " active" : ""}`}
-              >
-                Login
-              </NavLink>
-              <NavLink
-                to="/register"
-                className={({ isActive }) => `btn-register${isActive ? " active" : ""}`}
-              >
-                Register
-              </NavLink>
-            </>
+            <Link to="/login" className="btn p">
+              Masuk
+            </Link>
           )}
         </div>
       </div>

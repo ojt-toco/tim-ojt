@@ -3,7 +3,39 @@ import { Link, useNavigate } from "react-router-dom";
 import { login } from "../services/api";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 
-export default function LoginPage({ currentUser, onLogin, onLogout, onShowToast }) {
+function getUserInitial(user) {
+  const sourceName =
+    user?.nama || user?.username || user?.name || user?.email || "U";
+  return sourceName.trim().charAt(0).toUpperCase() || "U";
+}
+
+function UserInitialAvatar({ user, size = 44, fontSize = 18 }) {
+  const initial = getUserInitial(user);
+
+  return (
+    <div
+      aria-hidden="true"
+      style={{
+        width: size,
+        height: size,
+        minWidth: size,
+        borderRadius: "50%",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontWeight: 700,
+        fontSize,
+        background: "var(--pri, #2563eb)",
+        color: "#fff",
+        userSelect: "none",
+      }}
+    >
+      {initial}
+    </div>
+  );
+}
+
+export default function LoginPage({ currentUser, onLogin, onShowToast }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,13 +60,34 @@ export default function LoginPage({ currentUser, onLogin, onLogout, onShowToast 
     setIsSubmitting(true);
     try {
       const data = await login({ email: trimmedEmail, password });
-      const user = data?.user || { email: trimmedEmail };
-      onLogin(user);
-      onShowToast?.(`Berhasil masuk sebagai ${user.email || trimmedEmail}`);
+      const registeredUser = findRegisteredUser?.(trimmedEmail);
+
+      const resolvedNama =
+        data?.user?.nama ||
+        data?.user?.username ||
+        data?.user?.name ||
+        registeredUser?.nama ||
+        registeredUser?.username ||
+        "";
+
+      const userPayload = {
+        ...(data?.user || {}),
+        email: data?.user?.email || registeredUser?.email || trimmedEmail,
+        nama: resolvedNama,
+        username: data?.user?.username || resolvedNama,
+      };
+
+      localStorage.setItem("user", JSON.stringify(userPayload));
+      onLogin?.(userPayload);
+      onShowToast?.(
+        `Berhasil masuk sebagai ${userPayload.nama || userPayload.email}`
+      );
       navigate("/");
     } catch (err) {
       setError(
-        err.response?.data?.error || "Login gagal, silakan coba lagi."
+        err?.response?.data?.error ||
+          err?.message ||
+          "Login gagal, silakan coba lagi."
       );
     } finally {
       setIsSubmitting(false);
@@ -42,36 +95,53 @@ export default function LoginPage({ currentUser, onLogin, onLogout, onShowToast 
   };
 
   if (currentUser) {
+    const displayName =
+      currentUser.nama ||
+      currentUser.username ||
+      currentUser.name ||
+      currentUser.email;
+
     return (
       <section className="page on" id="p-login">
         <div className="sec alt login-sec">
           <div className="w login-wrap">
             <div className="card login-card">
               <div className="eyebrow">SESI AKTIF</div>
-              <h1 className="login-title">Sudah masuk</h1>
+
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 12,
+                  marginBottom: 16,
+                }}
+              >
+                <UserInitialAvatar user={currentUser} size={48} fontSize={20} />
+                <div>
+                  <h1 className="login-title" style={{ marginBottom: 2 }}>
+                    {displayName}
+                  </h1>
+                  {currentUser.email ? (
+                    <div className="mut sm">{currentUser.email}</div>
+                  ) : null}
+                </div>
+              </div>
+
               <p className="mut sm" style={{ marginBottom: 20 }}>
-                Anda sedang masuk sebagai{" "}
-                <strong>
-                  {currentUser.nama
-                    ? `${currentUser.nama} (${currentUser.email})`
-                    : currentUser.email}
-                </strong>
+                Anda sedang masuk sebagai <strong>{displayName}</strong>
+                {currentUser.email && displayName !== currentUser.email
+                  ? ` (${currentUser.email})`
+                  : ""}
                 .
               </p>
+
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                <Link className="btn p" to="/">
+                <Link className="btn p" to="/profile">
+                  Profile Page
+                </Link>
+                <Link className="btn" to="/">
                   Kembali ke Beranda
                 </Link>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => {
-                    onLogout();
-                    onShowToast?.("Anda telah keluar.");
-                  }}
-                >
-                  Keluar
-                </button>
               </div>
             </div>
           </div>
@@ -121,9 +191,11 @@ export default function LoginPage({ currentUser, onLogin, onLogout, onShowToast 
                     type="button"
                     className="pw-toggle"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"}
+                    aria-label={
+                      showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"
+                    }
                   >
-                    {showPassword ? <FiEye/> : <FiEyeOff/>}
+                    {showPassword ? <FiEye /> : <FiEyeOff />}
                   </button>
                 </div>
               </div>
@@ -134,7 +206,11 @@ export default function LoginPage({ currentUser, onLogin, onLogout, onShowToast 
                 </p>
               ) : null}
 
-              <button type="submit" className="btn p login-submit" disabled={isSubmitting}>
+              <button
+                type="submit"
+                className="btn p login-submit"
+                disabled={isSubmitting}
+              >
                 {isSubmitting ? "Memproses..." : "Login →"}
               </button>
             </form>

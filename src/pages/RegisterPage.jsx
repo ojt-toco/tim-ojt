@@ -2,6 +2,7 @@ import { useState } from "react";
 import { FiEye, FiEyeOff, FiLock, FiMail, FiUser } from "react-icons/fi";
 import { Link, useNavigate } from "react-router-dom";
 import { register } from "../services/api";
+import { saveRegisteredUser } from "../utils/authStorage.js";
 
 export default function RegisterPage({ onLogin, onShowToast }) {
   const navigate = useNavigate();
@@ -19,38 +20,57 @@ export default function RegisterPage({ onLogin, onShowToast }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const trimmedNama = formData.nama.trim();
+    const trimmedEmail = formData.email.trim();
+
+    if (!trimmedNama) {
+      onShowToast?.("Nama lengkap wajib diisi");
+      return;
+    }
 
     if (formData.password.length < 8) {
-      if (onShowToast) onShowToast("Password minimal 8 karakter");
+      onShowToast?.("Password minimal 8 karakter");
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const trimmedNama = formData.nama.trim();
-      const trimmedEmail = formData.email.trim();
       const data = await register({
         name: trimmedNama,
         email: trimmedEmail,
         password: formData.password,
       });
 
-      if (data?.token) {
-        const user = {
-          ...(data.user || {}),
-          email: data.user?.email || trimmedEmail,
-          nama: data.user?.nama || data.user?.name || trimmedNama,
-        };
-        onLogin?.(user);
-        onShowToast?.(`Akun ${user.nama} berhasil didaftarkan!`);
-        navigate("/");
-      } else {
-        onShowToast?.(`Akun ${trimmedNama} berhasil didaftarkan! Silakan masuk.`);
-        navigate("/login");
-      }
+      // Simpan ke authStorage lokal sebagai cadangan
+      saveRegisteredUser?.({
+        nama: trimmedNama,
+        email: trimmedEmail,
+      });
+
+      const resolvedNama =
+        data?.user?.nama ||
+        data?.user?.name ||
+        data?.user?.username ||
+        trimmedNama;
+
+      const userPayload = {
+        ...(data?.user || {}),
+        email: data?.user?.email || trimmedEmail,
+        nama: resolvedNama,
+        username: data?.user?.username || resolvedNama,
+      };
+
+      // Simpan user ke localStorage & langsung login
+      localStorage.setItem("user", JSON.stringify(userPayload));
+      onLogin?.(userPayload);
+
+      onShowToast?.(`Akun ${resolvedNama} berhasil didaftarkan & masuk!`);
+      navigate("/");
     } catch (error) {
       const message =
-        error.response?.data?.error || "Registrasi gagal, silakan coba lagi.";
+        error.response?.data?.error ||
+        error.message ||
+        "Registrasi gagal, silakan coba lagi.";
       onShowToast?.(message);
     } finally {
       setIsSubmitting(false);
@@ -107,7 +127,8 @@ export default function RegisterPage({ onLogin, onShowToast }) {
             Buat akun baru.
           </h2>
           <p className="sm mut" style={{ maxWidth: "380px", margin: "0 auto" }}>
-            Daftarkan akun anggota OJT untuk mengelola profil CV dan memantau progres harian.
+            Daftarkan akun anggota OJT untuk mengelola profil CV dan memantau
+            progres harian.
           </p>
         </div>
 
@@ -177,9 +198,7 @@ export default function RegisterPage({ onLogin, onShowToast }) {
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={
-                    showPassword
-                      ? "Sembunyikan password"
-                      : "Tampilkan password"
+                    showPassword ? "Sembunyikan password" : "Tampilkan password"
                   }
                   style={{
                     position: "absolute",
@@ -218,10 +237,7 @@ export default function RegisterPage({ onLogin, onShowToast }) {
             style={{ textAlign: "center", marginTop: "18px" }}
           >
             Sudah punya akun?{" "}
-            <Link
-              to="/login"
-              style={{ color: "var(--pri)", fontWeight: 600 }}
-            >
+            <Link to="/login" style={{ color: "var(--pri)", fontWeight: 600 }}>
               Masuk di sini
             </Link>
           </p>
