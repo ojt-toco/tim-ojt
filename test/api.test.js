@@ -90,6 +90,61 @@ test('tasks support create, list, read, update, and delete', async () => {
   assert.equal((await request(`/api/tasks/${task.id}`)).status, 404);
 });
 
+test('tasks can be assigned to students and prevent deleting an assigned student', async () => {
+  const studentResponse = await request('/api/students', {
+    method: 'POST',
+    body: JSON.stringify({ name: 'Rani', team: 'g', role: 'Developer' }),
+  });
+  const student = await studentResponse.json();
+
+  const invalidAssignment = await request('/api/tasks', {
+    method: 'POST',
+    body: JSON.stringify({
+      title: 'Bangun fitur',
+      team: 'g',
+      status: 'todo',
+      studentId: 'unknown-student',
+    }),
+  });
+  assert.equal(invalidAssignment.status, 404);
+
+  const created = await request('/api/tasks', {
+    method: 'POST',
+    body: JSON.stringify({
+      title: 'Bangun fitur',
+      team: 'g',
+      status: 'todo',
+      studentId: student.id,
+    }),
+  });
+  assert.equal(created.status, 201);
+  const task = await created.json();
+  assert.equal(task.studentId, student.id);
+
+  const invalidUpdate = await request(`/api/tasks/${task.id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ studentId: 'unknown-student' }),
+  });
+  assert.equal(invalidUpdate.status, 404);
+
+  const blockedDelete = await request(`/api/students/${student.id}`, {
+    method: 'DELETE',
+  });
+  assert.equal(blockedDelete.status, 409);
+
+  const unassigned = await request(`/api/tasks/${task.id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ studentId: null }),
+  });
+  assert.equal(unassigned.status, 200);
+  assert.equal((await unassigned.json()).studentId, null);
+
+  assert.equal(
+    (await request(`/api/students/${student.id}`, { method: 'DELETE' })).status,
+    200,
+  );
+});
+
 test('students support create, list, read, update, and delete', async () => {
   const created = await request('/api/students', {
     method: 'POST',

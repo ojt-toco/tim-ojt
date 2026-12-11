@@ -1,19 +1,24 @@
 const { randomUUID } = require("node:crypto");
 
+const validTeams = ["antigravity", "gemini", "a", "g"];
+
 const schemas = {
   tasks: {
     required: ["title", "team", "status"],
-    optional: ["description", "assignee"],
+    optional: ["description", "assignee", "studentId"],
     validate: {
-      team: (value) => ["antigravity", "gemini"].includes(value),
+      team: (value) => validTeams.includes(value),
       status: (value) => ["todo", "in_progress", "done"].includes(value),
+      studentId: (value) =>
+        value === null ||
+        (typeof value === "string" && value.trim() !== ""),
     },
   },
   students: {
     required: ["name", "team", "role"],
     optional: ["bio", "skills", "portfolioUrl"],
     validate: {
-      team: (value) => ["antigravity", "gemini"].includes(value),
+      team: (value) => validTeams.includes(value),
       skills: (value) =>
         Array.isArray(value) && value.every((item) => typeof item === "string"),
       portfolioUrl: (value) => {
@@ -54,6 +59,7 @@ function validateRecord(resource, input, partial = false) {
     if (
       schema.optional.includes(key) &&
       key !== "skills" &&
+      key !== "studentId" &&
       typeof value !== "string"
     ) {
       return `Field ${key} harus berupa teks.`;
@@ -89,6 +95,11 @@ function createResourceController(resource, store) {
       if (validationError)
         return res.status(400).json({ error: validationError });
       try {
+        if (resource === "tasks" && req.body.studentId) {
+          const student = await store.get("students", req.body.studentId);
+          if (!student)
+            return res.status(404).json({ error: "Siswa tidak ditemukan." });
+        }
         const record = await store.create(resource, {
           id: randomUUID(),
           ...req.body,
@@ -105,6 +116,11 @@ function createResourceController(resource, store) {
       if (validationError)
         return res.status(400).json({ error: validationError });
       try {
+        if (resource === "tasks" && req.body.studentId) {
+          const student = await store.get("students", req.body.studentId);
+          if (!student)
+            return res.status(404).json({ error: "Siswa tidak ditemukan." });
+        }
         const record = await store.update(resource, req.params.id, {
           ...req.body,
           updatedAt: new Date().toISOString(),
@@ -124,6 +140,12 @@ function createResourceController(resource, store) {
             return res
               .status(409)
               .json({ error: "Hapus achievement siswa ini terlebih dahulu." });
+          }
+          const tasks = await store.list("tasks");
+          if (tasks.some((item) => item.studentId === req.params.id)) {
+            return res
+              .status(409)
+              .json({ error: "Lepaskan penugasan siswa ini terlebih dahulu." });
           }
         }
         const record = await store.remove(resource, req.params.id);

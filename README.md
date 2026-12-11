@@ -26,9 +26,9 @@ Semua endpoint CRUD butuh header `Authorization: Bearer TOKEN_LOGIN`. Untuk achi
 
 ### Bentuk data
 
-Task wajib: `title`, `team` (`antigravity` atau `gemini`), `status` (`todo`, `in_progress`, atau `done`). Opsional: `description`, `assignee`.
+Task wajib: `title`, `team` (`antigravity`/`gemini`, atau kode frontend `a`/`g`), `status` (`todo`, `in_progress`, atau `done`). Opsional: `description`, `assignee`, `studentId` (ID dari siswa yang ada). Kirim `studentId: null` untuk melepas penugasan. Siswa yang masih memiliki task atau achievement tidak bisa dihapus.
 
-Student wajib: `name`, `team` (`antigravity` atau `gemini`), `role`. Opsional: `bio`, `skills` (array teks), `portfolioUrl` (URL HTTP/HTTPS).
+Student wajib: `name`, `team` (`antigravity`/`gemini`, atau kode frontend `a`/`g`), `role`. Opsional: `bio`, `skills` (array teks), `portfolioUrl` (URL HTTP/HTTPS).
 
 Achievement wajib: `studentId`, `title`, `completedAt` (format `YYYY-MM-DD`). Opsional: `description`, `evidenceUrl` (URL HTTP/HTTPS). `studentId` harus merujuk ke siswa yang ada.
 
@@ -62,3 +62,11 @@ curl -X POST http://localhost:3000/api/tasks \
 ```
 
 Jalankan test integrasi dengan `npm test`.
+
+Untuk memakai Supabase, tambahkan kolom relasi berikut ke tabel `tasks`:
+
+```sql
+ALTER TABLE public.tasks
+ADD COLUMN IF NOT EXISTS student_id uuid
+REFERENCES public.students(id) ON DELETE RESTRICT;
+```
