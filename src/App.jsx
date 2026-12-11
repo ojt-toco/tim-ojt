@@ -121,7 +121,12 @@ function App() {
 
           <Route
             path="/register"
-            element={<RegisterPage onShowToast={showToast} />}
+            element={
+              <RegisterPage
+                onLogin={handleLogin}
+                onShowToast={showToast}
+              />
+            }
           />
 
           {/* Halaman Terkunci (Wajib login) */}

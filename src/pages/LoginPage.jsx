@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { login } from "../services/api";
 import { FiEye, FiEyeOff } from "react-icons/fi";
-import { findRegisteredUser } from "../utils/authStorage.js";
 
 export default function LoginPage({ currentUser, onLogin, onLogout, onShowToast }) {
   const navigate = useNavigate();
@@ -40,14 +39,6 @@ export default function LoginPage({ currentUser, onLogin, onLogout, onShowToast 
     } finally {
       setIsSubmitting(false);
     }
-    const registeredUser = findRegisteredUser(trimmedEmail);
-    const userPayload = registeredUser
-      ? { email: registeredUser.email, nama: registeredUser.nama }
-      : { email: trimmedEmail };
-
-    onLogin(userPayload);
-    onShowToast?.(`Berhasil masuk sebagai ${userPayload.nama || userPayload.email}`);
-    navigate("/");
   };
 
   if (currentUser) {

@@ -3,7 +3,7 @@ import { FiEye, FiEyeOff, FiLock, FiMail, FiUser } from "react-icons/fi";
 import { Link, useNavigate } from "react-router-dom";
 import { register } from "../services/api";
 
-export default function RegisterPage({ onShowToast }) {
+export default function RegisterPage({ onLogin, onShowToast }) {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     nama: "",
@@ -27,32 +27,35 @@ export default function RegisterPage({ onShowToast }) {
 
     setIsSubmitting(true);
     try {
-      await register({
-        name: formData.nama.trim(),
-        email: formData.email.trim(),
+      const trimmedNama = formData.nama.trim();
+      const trimmedEmail = formData.email.trim();
+      const data = await register({
+        name: trimmedNama,
+        email: trimmedEmail,
         password: formData.password,
       });
 
-      if (onShowToast) {
-        onShowToast(`Akun ${formData.nama.trim()} berhasil didaftarkan!`);
+      if (data?.token) {
+        const user = {
+          ...(data.user || {}),
+          email: data.user?.email || trimmedEmail,
+          nama: data.user?.nama || data.user?.name || trimmedNama,
+        };
+        onLogin?.(user);
+        onShowToast?.(`Akun ${user.nama} berhasil didaftarkan!`);
+        navigate("/");
+      } else {
+        onShowToast?.(`Akun ${trimmedNama} berhasil didaftarkan! Silakan masuk.`);
+        navigate("/login");
       }
-      navigate("/");
     } catch (error) {
       const message =
         error.response?.data?.error || "Registrasi gagal, silakan coba lagi.";
-      if (onShowToast) onShowToast(message);
+      onShowToast?.(message);
     } finally {
       setIsSubmitting(false);
-      saveRegisteredUser({
-        nama: formData.nama,
-        email: formData.email,
-      });
-      if (onShowToast) {
-        onShowToast(`Akun ${formData.nama} berhasil didaftarkan!`);
-      }
-      navigate("/login");
-    };
-  }
+    }
+  };
   const inputStyle = {
     width: "100%",
     padding: "11px 14px 11px 40px",
