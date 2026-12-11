@@ -42,7 +42,9 @@ function App() {
     tasks.map((task) => task[5])
   );
   const [toastMessage, setToastMessage] = useState("");
-  const [currentUser, setCurrentUser] = useState(() => getStoredUser());
+  const [currentUser, setCurrentUser] = useState(() =>
+    localStorage.getItem("token") ? getStoredUser() : null
+  );
 
   const isAuthPage = pathname === "/register" || pathname === "/login";
 
@@ -67,11 +69,21 @@ function App() {
 
   useEffect(() => {
     const handleStorageChange = () => {
-      setCurrentUser(getStoredUser());
+      setCurrentUser(localStorage.getItem("token") ? getStoredUser() : null);
+    };
+
+    const handleAuthExpired = () => {
+      clearStoredUser();
+      setCurrentUser(null);
+      setToastMessage("Sesi login berakhir, silakan masuk kembali.");
     };
 
     window.addEventListener("storage", handleStorageChange);
-    return () => window.removeEventListener("storage", handleStorageChange);
+    window.addEventListener("auth:expired", handleAuthExpired);
+    return () => {
+      window.removeEventListener("storage", handleStorageChange);
+      window.removeEventListener("auth:expired", handleAuthExpired);
+    };
   }, []);
 
   const showToast = (message) => setToastMessage(message);

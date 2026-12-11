@@ -1,4 +1,5 @@
 import axios from "axios";
+import { clearStoredUser } from "../utils/authStorage.js";
 
 const TOKEN_STORAGE_KEY = "token";
 
@@ -16,6 +17,26 @@ api.interceptors.request.use((config) => {
   }
   return config;
 });
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status;
+    const requestUrl = error?.config?.url || "";
+    const isAuthRequest =
+      requestUrl.includes("/api/auth/login") ||
+      requestUrl.includes("/api/auth/register");
+
+    if (status === 401 && !isAuthRequest) {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      localStorage.removeItem("user");
+      clearStoredUser();
+      window.dispatchEvent(new Event("auth:expired"));
+    }
+
+    return Promise.reject(error);
+  }
+);
 
 export function setAuthToken(token) {
   if (token) {
