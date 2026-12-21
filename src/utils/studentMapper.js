@@ -183,6 +183,28 @@ export function isStudentOwner(student, currentUser) {
     }
   }
 
+  // Fallback for student cards created before ownership tracking (when API has no userId/email)
+  const hasExplicitOwner = Boolean(
+    (student.userId !== undefined &&
+      student.userId !== null &&
+      student.userId !== "") ||
+      student.ownerEmail
+  );
+  if (!hasExplicitOwner) {
+    const accountName = (
+      currentUser.nama ||
+      currentUser.name ||
+      currentUser.username ||
+      ""
+    )
+      .trim()
+      .toLowerCase();
+    const studentName = (student.name || "").trim().toLowerCase();
+    if (accountName && studentName && studentName === accountName) {
+      return true;
+    }
+  }
+
   return false;
 }
 

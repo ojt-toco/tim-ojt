@@ -80,12 +80,25 @@ export function getStoredUser() {
     const resolvedEmail =
       baseUser.email || legacyUser?.email || tokenPayload?.email || "";
 
+    const resolvedName =
+      baseUser.nama ||
+      baseUser.name ||
+      baseUser.username ||
+      legacyUser?.nama ||
+      legacyUser?.name ||
+      legacyUser?.username ||
+      tokenPayload?.nama ||
+      tokenPayload?.name ||
+      tokenPayload?.username ||
+      "";
+
     return {
       ...baseUser,
       ...(resolvedId !== null && resolvedId !== undefined
         ? { id: resolvedId }
         : {}),
       ...(resolvedEmail ? { email: resolvedEmail } : {}),
+      ...(resolvedName && !baseUser.nama ? { nama: resolvedName } : {}),
     };
   } catch {
     return null;

@@ -16,7 +16,7 @@ export default function SiswaFormPage({ currentUser, onShowToast }) {
   const isEditMode = Boolean(id);
   const navigate = useNavigate();
   const location = useLocation();
-  const returnTo = location.state?.returnTo || "/siswa";
+  const returnTo = location.state?.returnTo || "/profile";
   const backLabel =
     returnTo === "/profile"
       ? "Kembali ke Profil"
@@ -153,6 +153,7 @@ export default function SiswaFormPage({ currentUser, onShowToast }) {
     try {
       if (isEditMode) {
         await studentsApi.update(id, payload);
+        saveOwnedStudentRecord(id, currentUser);
         onShowToast?.(`Data siswa "${trimmedName}" berhasil diperbarui`);
       } else {
         const createdRes = await studentsApi.create(payload);
