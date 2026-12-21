@@ -3,11 +3,16 @@ import { FiEdit2, FiPlus, FiRefreshCw, FiTrash2 } from "react-icons/fi";
 import { Link } from "react-router-dom";
 import FilterChips from "../components/FilterChips.jsx";
 import { studentsApi } from "../services/api.js";
-import { extractStudentList, normalizeApiStudent } from "../utils/studentMapper.js";
+import {
+  extractStudentList,
+  isStudentOwner,
+  normalizeApiStudent,
+  removeOwnedStudentRecord,
+} from "../utils/studentMapper.js";
 
 const formatCount = (count) => String(count).padStart(2, "0");
 
-export default function SiswaPage({ onShowToast }) {
+export default function SiswaPage({ currentUser, onShowToast }) {
   const [teamFilter, setTeamFilter] = useState("all");
   const [students, setStudents] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -38,6 +43,14 @@ export default function SiswaPage({ onShowToast }) {
   }, [loadStudents]);
 
   const handleDeleteStudent = async (student) => {
+    if (!isStudentOwner(student, currentUser)) {
+      onShowToast?.(
+        "Anda hanya dapat menghapus profil siswa milik akun Anda sendiri."
+      );
+      setConfirmDeleteId(null);
+      return;
+    }
+
     if (student.id === undefined || student.id === null || deletingId === student.id) {
       return;
     }
@@ -45,14 +58,17 @@ export default function SiswaPage({ onShowToast }) {
 
     try {
       await studentsApi.remove(student.id);
+      removeOwnedStudentRecord(student.id);
       setStudents((current) => current.filter((item) => item.id !== student.id));
       setConfirmDeleteId(null);
       onShowToast?.(`Siswa "${student.name}" berhasil dihapus`);
     } catch (err) {
       const message =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Gagal menghapus data siswa.";
+        err.response?.status === 403
+          ? "Anda tidak memiliki izin untuk menghapus profil siswa ini."
+          : err.response?.data?.error ||
+            err.response?.data?.message ||
+            "Gagal menghapus data siswa.";
       onShowToast?.(message);
     } finally {
       setDeletingId(null);
@@ -138,6 +154,7 @@ export default function SiswaPage({ onShowToast }) {
           ) : (
             <div className="grid g3">
               {filteredStudents.map(({ student, index }) => {
+                const isOwner = isStudentOwner(student, currentUser);
                 const isConfirmingDelete = confirmDeleteId === student.id;
                 const isDeleting = deletingId === student.id;
 
@@ -157,47 +174,49 @@ export default function SiswaPage({ onShowToast }) {
                         / {formatCount(index + 1)}
                       </div>
 
-                      <div className="task-actions">
-                        {isConfirmingDelete ? (
-                          <>
-                            <button
-                              type="button"
-                              className="btn-icon danger"
-                              disabled={isDeleting}
-                              onClick={() => handleDeleteStudent(student)}
-                            >
-                              {isDeleting ? "Hapus..." : "Ya, Hapus"}
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-icon"
-                              disabled={isDeleting}
-                              onClick={() => setConfirmDeleteId(null)}
-                            >
-                              Batal
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            <Link
-                              to={`/siswa/edit/${student.id}`}
-                              state={{ student }}
-                              className="btn-icon"
-                              title="Edit siswa"
-                            >
-                              <FiEdit2 size={12} />
-                            </Link>
-                            <button
-                              type="button"
-                              className="btn-icon danger"
-                              title="Hapus siswa"
-                              onClick={() => setConfirmDeleteId(student.id)}
-                            >
-                              <FiTrash2 size={12} />
-                            </button>
-                          </>
-                        )}
-                      </div>
+                      {isOwner && (
+                        <div className="task-actions">
+                          {isConfirmingDelete ? (
+                            <>
+                              <button
+                                type="button"
+                                className="btn-icon danger"
+                                disabled={isDeleting}
+                                onClick={() => handleDeleteStudent(student)}
+                              >
+                                {isDeleting ? "Hapus..." : "Ya, Hapus"}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-icon"
+                                disabled={isDeleting}
+                                onClick={() => setConfirmDeleteId(null)}
+                              >
+                                Batal
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <Link
+                                to={`/siswa/edit/${student.id}`}
+                                state={{ student }}
+                                className="btn-icon"
+                                title="Edit siswa"
+                              >
+                                <FiEdit2 size={12} />
+                              </Link>
+                              <button
+                                type="button"
+                                className="btn-icon danger"
+                                title="Hapus siswa"
+                                onClick={() => setConfirmDeleteId(student.id)}
+                              >
+                                <FiTrash2 size={12} />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     <h3>{student.name}</h3>

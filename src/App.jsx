@@ -223,7 +223,7 @@ function App() {
             path="/siswa"
             element={
               <ProtectedRoute currentUser={currentUser}>
-                <SiswaPage onShowToast={showToast} />
+                <SiswaPage currentUser={currentUser} onShowToast={showToast} />
               </ProtectedRoute>
             }
           />
@@ -232,7 +232,10 @@ function App() {
             path="/siswa/tambah"
             element={
               <ProtectedRoute currentUser={currentUser}>
-                <SiswaFormPage onShowToast={showToast} />
+                <SiswaFormPage
+                  currentUser={currentUser}
+                  onShowToast={showToast}
+                />
               </ProtectedRoute>
             }
           />
@@ -241,7 +244,10 @@ function App() {
             path="/siswa/edit/:id"
             element={
               <ProtectedRoute currentUser={currentUser}>
-                <SiswaFormPage onShowToast={showToast} />
+                <SiswaFormPage
+                  currentUser={currentUser}
+                  onShowToast={showToast}
+                />
               </ProtectedRoute>
             }
           />

@@ -1,37 +1,69 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FiArrowLeft, FiSave } from "react-icons/fi";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { studentsApi } from "../services/api.js";
 import {
   extractSingleStudent,
+  isStudentOwner,
   normalizeApiStudent,
   normalizeSkills,
+  saveOwnedStudentRecord,
   toApiStudentTeam,
 } from "../utils/studentMapper.js";
 
-export default function SiswaFormPage({ onShowToast }) {
+export default function SiswaFormPage({ currentUser, onShowToast }) {
   const { id } = useParams();
   const isEditMode = Boolean(id);
   const navigate = useNavigate();
   const location = useLocation();
+  const returnTo = location.state?.returnTo || "/siswa";
+  const backLabel =
+    returnTo === "/profile"
+      ? "Kembali ke Profil"
+      : "Kembali ke Daftar siswa";
   const initialStudent = location.state?.student;
+  const normalizedInitial = useMemo(
+    () => (initialStudent ? normalizeApiStudent(initialStudent) : null),
+    [initialStudent]
+  );
 
   const [formData, setFormData] = useState(() => ({
-    team: initialStudent?.team || "a",
-    name: initialStudent?.name || "",
-    role: initialStudent?.role || "",
-    bio: initialStudent?.bio || "",
-    skillsText: Array.isArray(initialStudent?.skills)
-      ? initialStudent.skills.join(", ")
+    team: normalizedInitial?.team || "a",
+    name: normalizedInitial?.name || "",
+    role: normalizedInitial?.role || "",
+    bio: normalizedInitial?.bio || "",
+    skillsText: Array.isArray(normalizedInitial?.skills)
+      ? normalizedInitial.skills.join(", ")
       : "",
-    cvUrl: initialStudent?.cvUrl || "",
+    cvUrl: normalizedInitial?.cvUrl || "",
   }));
-  const [isLoading, setIsLoading] = useState(isEditMode && !initialStudent);
+  const [studentOwnerChecked, setStudentOwnerChecked] = useState(
+    !isEditMode || Boolean(normalizedInitial)
+  );
+  const [isOwner, setIsOwner] = useState(() =>
+    !isEditMode
+      ? true
+      : normalizedInitial
+        ? isStudentOwner(normalizedInitial, currentUser)
+        : false
+  );
+  const [isLoading, setIsLoading] = useState(isEditMode && !normalizedInitial);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!isEditMode || initialStudent) return undefined;
+    if (!isEditMode) {
+      setIsOwner(true);
+      setStudentOwnerChecked(true);
+      return undefined;
+    }
+
+    if (normalizedInitial) {
+      const ownerMatch = isStudentOwner(normalizedInitial, currentUser);
+      setIsOwner(ownerMatch);
+      setStudentOwnerChecked(true);
+      return undefined;
+    }
 
     let ignore = false;
     const loadStudent = async () => {
@@ -41,6 +73,9 @@ export default function SiswaFormPage({ onShowToast }) {
         const res = await studentsApi.getById(id);
         if (ignore) return;
         const normalized = normalizeApiStudent(extractSingleStudent(res));
+        const ownerMatch = isStudentOwner(normalized, currentUser);
+        setIsOwner(ownerMatch);
+        setStudentOwnerChecked(true);
         setFormData({
           team: normalized.team,
           name: normalized.name,
@@ -51,13 +86,11 @@ export default function SiswaFormPage({ onShowToast }) {
         });
       } catch (err) {
         if (ignore) return;
-        if (!initialStudent) {
-          setError(
-            err.response?.data?.error ||
-              err.response?.data?.message ||
-              "Gagal memuat detail siswa dari server.",
-          );
-        }
+        setError(
+          err.response?.data?.error ||
+            err.response?.data?.message ||
+            "Gagal memuat detail siswa dari server.",
+        );
       } finally {
         if (!ignore) setIsLoading(false);
       }
@@ -67,7 +100,7 @@ export default function SiswaFormPage({ onShowToast }) {
     return () => {
       ignore = true;
     };
-  }, [id, isEditMode, initialStudent]);
+  }, [id, isEditMode, normalizedInitial, currentUser]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -79,6 +112,13 @@ export default function SiswaFormPage({ onShowToast }) {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (isEditMode && !isOwner) {
+      const msg = "Anda hanya dapat mengedit profil siswa milik akun Anda sendiri.";
+      setError(msg);
+      onShowToast?.(msg);
+      return;
+    }
+
     const trimmedName = formData.name.trim();
     const trimmedRole = formData.role.trim();
     const trimmedBio = formData.bio.trim();
@@ -115,15 +155,23 @@ export default function SiswaFormPage({ onShowToast }) {
         await studentsApi.update(id, payload);
         onShowToast?.(`Data siswa "${trimmedName}" berhasil diperbarui`);
       } else {
-        await studentsApi.create(payload);
+        const createdRes = await studentsApi.create(payload);
+        const createdStudent = normalizeApiStudent(
+          extractSingleStudent(createdRes)
+        );
+        if (createdStudent?.id !== undefined && createdStudent?.id !== null) {
+          saveOwnedStudentRecord(createdStudent.id, currentUser);
+        }
         onShowToast?.(`Siswa "${trimmedName}" berhasil ditambahkan`);
       }
-      navigate("/siswa");
+      navigate(returnTo);
     } catch (err) {
       const message =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        (isEditMode ? "Gagal memperbarui data siswa." : "Gagal menambahkan siswa.");
+        err.response?.status === 403
+          ? "Anda tidak memiliki izin untuk mengubah profil siswa ini."
+          : err.response?.data?.error ||
+            err.response?.data?.message ||
+            (isEditMode ? "Gagal memperbarui data siswa." : "Gagal menambahkan siswa.");
       setError(message);
       onShowToast?.(message);
     } finally {
@@ -145,8 +193,8 @@ export default function SiswaFormPage({ onShowToast }) {
               : "Tambahkan data siswa baru ke dalam Daftar siswa."}
           </p>
           <div style={{ marginTop: 20 }}>
-            <Link className="btn" to="/siswa">
-              <FiArrowLeft size={16} /> Kembali ke Daftar siswa
+            <Link className="btn" to={returnTo}>
+              <FiArrowLeft size={16} /> {backLabel}
             </Link>
           </div>
         </div>
@@ -157,6 +205,18 @@ export default function SiswaFormPage({ onShowToast }) {
           <div className="card task-form-card">
             {isLoading ? (
               <p className="mut sm">Memuat data siswa...</p>
+            ) : isEditMode && studentOwnerChecked && !isOwner ? (
+              <div>
+                <p className="login-err" role="alert">
+                  Anda tidak memiliki izin untuk mengedit profil siswa ini.
+                  Setiap profil siswa hanya dapat diubah oleh akun pemiliknya.
+                </p>
+                <div style={{ marginTop: 16 }}>
+                  <Link className="btn" to={returnTo}>
+                    <FiArrowLeft size={16} /> {backLabel}
+                  </Link>
+                </div>
+              </div>
             ) : (
               <form className="login-form" onSubmit={handleSubmit}>
                 <div className="form-grid">
@@ -249,7 +309,7 @@ export default function SiswaFormPage({ onShowToast }) {
                 {error && <div className="login-err">{error}</div>}
 
                 <div className="form-actions">
-                  <Link className="btn" to="/siswa">
+                  <Link className="btn" to={returnTo}>
                     Batal
                   </Link>
                   <button
