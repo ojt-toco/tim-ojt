@@ -116,6 +116,7 @@ export default function TugasPage({
   const [deletingId, setDeletingId] = useState(null);
   const [agFilter, setAgFilter] = useState("all");
   const [geminiFilter, setGeminiFilter] = useState("all");
+  const [dateFilter, setDateFilter] = useState("");
   const [commentsMap, setCommentsMap] = useState(() => getAllTaskComments());
   const [openCommentsTaskId, setOpenCommentsTaskId] = useState(null);
   const [commentDrafts, setCommentDrafts] = useState({});
@@ -581,10 +582,21 @@ export default function TugasPage({
     );
   };
 
+  const matchesDateFilter = ({ startDate, dueDate }, selectedDate) => {
+    if (!selectedDate) return true;
+    if (startDate && dueDate) {
+      return startDate <= selectedDate && selectedDate <= dueDate;
+    }
+    if (startDate) return startDate === selectedDate;
+    if (dueDate) return dueDate === selectedDate;
+    return false;
+  };
+
   const filteredGemini = geminiTasks.filter(
     (task) =>
       (taskFilter === "all" || task.status === Number(taskFilter)) &&
-      matchesFirstName(task.assignee, geminiFilter),
+      matchesFirstName(task.assignee, geminiFilter) &&
+      matchesDateFilter(task, dateFilter),
   );
 
   const allStatuses = [
@@ -623,7 +635,8 @@ export default function TugasPage({
           matchesFirstName(
             task.assignee || task.pic || task.penanggung_jawab,
             agFilter,
-          ),
+          ) &&
+          matchesDateFilter(getTaskDates(task), dateFilter),
       );
 
     if (!filteredTasks.length) {
@@ -852,17 +865,56 @@ export default function TugasPage({
 
       <div className="sec" style={{ paddingTop: 28 }}>
         <div className="w">
-          <FilterChips
-            label="Filter status"
-            options={[
-              ["all", "Semua"],
-              ["2", "Selesai"],
-              ["1", "Dikerjakan"],
-              ["0", "Belum dimulai"],
-            ]}
-            value={taskFilter}
-            onChange={onFilterChange}
-          />
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 12,
+              flexWrap: "wrap",
+              marginBottom: 16,
+            }}
+          >
+            <FilterChips
+              label="Filter status"
+              options={[
+                ["all", "Semua"],
+                ["2", "Selesai"],
+                ["1", "Dikerjakan"],
+                ["0", "Belum dimulai"],
+              ]}
+              value={taskFilter}
+              onChange={onFilterChange}
+            />
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <label
+                htmlFor="filter-task-date"
+                className="sm mut"
+                style={{ whiteSpace: "nowrap" }}
+              >
+                Tanggal
+              </label>
+              <input
+                id="filter-task-date"
+                type="date"
+                className="input"
+                value={dateFilter}
+                onChange={(e) => setDateFilter(e.target.value)}
+                aria-label="Filter tugas berdasarkan tanggal"
+                style={{ width: "auto", padding: "6px 10px" }}
+              />
+              {dateFilter ? (
+                <button
+                  type="button"
+                  className="btn sm"
+                  onClick={() => setDateFilter("")}
+                  style={{ padding: "6px 10px" }}
+                >
+                  Reset
+                </button>
+              ) : null}
+            </div>
+          </div>
           <div className="cols">
             <div className="col a">
               <div className="hd col-head-row">
