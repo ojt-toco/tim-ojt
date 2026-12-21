@@ -27,7 +27,9 @@ api.interceptors.response.use(
       requestUrl.includes("/api/auth/login") ||
       requestUrl.includes("/api/auth/register");
 
-    if (status === 401 && !isAuthRequest) {
+    const hadAuthHeader = Boolean(error?.config?.headers?.Authorization);
+
+    if (status === 401 && !isAuthRequest && hadAuthHeader) {
       localStorage.removeItem(TOKEN_STORAGE_KEY);
       localStorage.removeItem("user");
       clearStoredUser();

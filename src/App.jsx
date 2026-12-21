@@ -125,6 +125,29 @@ function App() {
             }
           />
 
+          <Route path="/target" element={<TargetPage />} />
+
+          <Route
+            path="/tugas"
+            element={
+              <TugasPage
+                currentUser={currentUser}
+                taskFilter={taskFilter}
+                onFilterChange={setTaskFilter}
+                taskStatuses={taskStatuses}
+                onChangeTaskStatus={changeTaskStatus}
+                onShowToast={showToast}
+              />
+            }
+          />
+
+          <Route
+            path="/siswa"
+            element={
+              <SiswaPage currentUser={currentUser} onShowToast={showToast} />
+            }
+          />
+
           <Route
             path="/login"
             element={
@@ -151,31 +174,6 @@ function App() {
                 <ProfilePage
                   currentUser={currentUser}
                   onLogout={handleLogout}
-                  onShowToast={showToast}
-                />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
-            path="/target"
-            element={
-              <ProtectedRoute currentUser={currentUser}>
-                <TargetPage />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
-            path="/tugas"
-            element={
-              <ProtectedRoute currentUser={currentUser}>
-                <TugasPage
-                  currentUser={currentUser}
-                  taskFilter={taskFilter}
-                  onFilterChange={setTaskFilter}
-                  taskStatuses={taskStatuses}
-                  onChangeTaskStatus={changeTaskStatus}
                   onShowToast={showToast}
                 />
               </ProtectedRoute>
@@ -216,15 +214,6 @@ function App() {
             element={
               <ProtectedRoute currentUser={currentUser}>
                 <TaskFormPage onShowToast={showToast} />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
-            path="/siswa"
-            element={
-              <ProtectedRoute currentUser={currentUser}>
-                <SiswaPage currentUser={currentUser} onShowToast={showToast} />
               </ProtectedRoute>
             }
           />

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { FiRefreshCw } from "react-icons/fi";
 import FilterChips from "../components/FilterChips.jsx";
+import { students as publicStudents } from "../data/ojtData.js";
 import { studentsApi } from "../services/api.js";
 import {
   extractStudentList,
@@ -9,7 +10,18 @@ import {
 
 const formatCount = (count) => String(count).padStart(2, "0");
 
-export default function SiswaPage({ onShowToast }) {
+const mapPublicStudents = () =>
+  publicStudents.map(([team, name, role, bio, skills, cvUrl], index) => ({
+    id: `public-${index + 1}`,
+    team,
+    name,
+    role,
+    bio,
+    skills,
+    cvUrl,
+  }));
+
+export default function SiswaPage({ currentUser, onShowToast }) {
   const [teamFilter, setTeamFilter] = useState("all");
   const [students, setStudents] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -18,20 +30,30 @@ export default function SiswaPage({ onShowToast }) {
   const loadStudents = useCallback(async () => {
     setIsLoading(true);
     setError("");
+    if (!currentUser) {
+      setStudents(mapPublicStudents());
+      setIsLoading(false);
+      return;
+    }
+
     try {
       const res = await studentsApi.list();
       const rawList = extractStudentList(res);
       setStudents(rawList.map(normalizeApiStudent));
     } catch (err) {
-      setError(
-        err.response?.data?.error ||
-          err.response?.data?.message ||
-          "Gagal memuat daftar siswa dari server.",
-      );
+      if (err.response?.status === 401) {
+        setStudents(mapPublicStudents());
+      } else {
+        setError(
+          err.response?.data?.error ||
+            err.response?.data?.message ||
+            "Gagal memuat daftar siswa dari server.",
+        );
+      }
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [currentUser]);
 
   useEffect(() => {
     loadStudents();
@@ -73,17 +95,19 @@ export default function SiswaPage({ onShowToast }) {
               value={teamFilter}
               onChange={setTeamFilter}
             />
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={loadStudents}
-                disabled={isLoading}
-                title="Muat ulang daftar siswa"
-              >
-                <FiRefreshCw size={14} /> Muat Ulang
-              </button>
-            </div>
+            {currentUser ? (
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={loadStudents}
+                  disabled={isLoading}
+                  title="Muat ulang daftar siswa"
+                >
+                  <FiRefreshCw size={14} /> Muat Ulang
+                </button>
+              </div>
+            ) : null}
           </div>
 
           {isLoading ? (

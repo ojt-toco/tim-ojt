@@ -9,7 +9,7 @@ import {
 } from "react-icons/fi";
 import { Link, useNavigate } from "react-router-dom";
 import FilterChips from "../components/FilterChips.jsx";
-import { statuses } from "../data/ojtData.js";
+import { statuses, tasks as publicTasks } from "../data/ojtData.js";
 import { tasksApi } from "../services/api.js";
 import {
   addTaskComment,
@@ -29,6 +29,34 @@ import {
 const formatStatCount = (count) => String(count).padStart(2, "0");
 
 const STATUS_API_VALUES = ["todo", "in_progress", "done"];
+
+const mapPublicAntigravityTasks = () =>
+  publicTasks
+    .filter(([, team]) => team === "a")
+    .map(([code, , title, description, assignee, status], index) => ({
+      id: `public-ag-${index + 1}`,
+      code,
+      team: "antigravity",
+      title,
+      description,
+      assignee,
+      status,
+    }));
+
+const mapPublicGeminiTasks = () =>
+  publicTasks
+    .filter(([, team]) => team === "g")
+    .map(([code, , title, description, assignee, status], index) => ({
+      id: `public-gm-${index + 1}`,
+      code,
+      team: "g",
+      title,
+      description,
+      assignee,
+      status,
+      startDate: "",
+      dueDate: "",
+    }));
 
 const toStatusIndex = (status) => {
   if (status === "done" || status === 2 || status === "2") return 2;
@@ -184,90 +212,96 @@ export default function TugasPage({
 
         {isOpen ? (
           <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 10 }}>
-            <form
-              onSubmit={(e) => handleSubmitComment(e, key)}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 8,
-                padding: 10,
-                borderRadius: 8,
-                background: "var(--alt)",
-                border: "1px solid var(--line)",
-              }}
-            >
-              <input
-                type="text"
-                className="input"
-                placeholder="Nama"
-                value={draft.name}
-                onChange={(e) => updateDraft(key, { name: e.target.value })}
-                style={{ padding: "7px 10px", fontSize: 13 }}
-                required
-              />
-              <textarea
-                rows={2}
-                className="input"
-                placeholder="Tulis deskripsi komen..."
-                value={draft.description}
-                onChange={(e) =>
-                  updateDraft(key, { description: e.target.value })
-                }
-                style={{ padding: "7px 10px", fontSize: 13 }}
-                required
-              />
-              <div
+            {currentUser ? (
+              <form
+                onSubmit={(e) => handleSubmitComment(e, key)}
                 style={{
                   display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
+                  flexDirection: "column",
                   gap: 8,
-                  flexWrap: "wrap",
+                  padding: 10,
+                  borderRadius: 8,
+                  background: "var(--alt)",
+                  border: "1px solid var(--line)",
                 }}
               >
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="Nama"
+                  value={draft.name}
+                  onChange={(e) => updateDraft(key, { name: e.target.value })}
+                  style={{ padding: "7px 10px", fontSize: 13 }}
+                  required
+                />
+                <textarea
+                  rows={2}
+                  className="input"
+                  placeholder="Tulis deskripsi komen..."
+                  value={draft.description}
+                  onChange={(e) =>
+                    updateDraft(key, { description: e.target.value })
+                  }
+                  style={{ padding: "7px 10px", fontSize: 13 }}
+                  required
+                />
                 <div
-                  style={{ display: "flex", alignItems: "center", gap: 4 }}
-                  role="group"
-                  aria-label="Rating bintang 1 sampai 5"
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 8,
+                    flexWrap: "wrap",
+                  }}
                 >
-                  <span className="sm mut" style={{ fontSize: 12, marginRight: 4 }}>
-                    Rating:
-                  </span>
-                  {[1, 2, 3, 4, 5].map((star) => {
-                    const active = star <= draft.rating;
-                    return (
-                      <button
-                        key={star}
-                        type="button"
-                        onClick={() => updateDraft(key, { rating: star })}
-                        aria-label={`Beri ${star} bintang`}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          padding: 2,
-                          cursor: "pointer",
-                          color: active ? "#f59e0b" : "var(--mut)",
-                          display: "inline-flex",
-                          alignItems: "center",
-                        }}
-                      >
-                        <FiStar
-                          size={15}
-                          fill={active ? "#f59e0b" : "none"}
-                        />
-                      </button>
-                    );
-                  })}
+                  <div
+                    style={{ display: "flex", alignItems: "center", gap: 4 }}
+                    role="group"
+                    aria-label="Rating bintang 1 sampai 5"
+                  >
+                    <span className="sm mut" style={{ fontSize: 12, marginRight: 4 }}>
+                      Rating:
+                    </span>
+                    {[1, 2, 3, 4, 5].map((star) => {
+                      const active = star <= draft.rating;
+                      return (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => updateDraft(key, { rating: star })}
+                          aria-label={`Beri ${star} bintang`}
+                          style={{
+                            background: "none",
+                            border: "none",
+                            padding: 2,
+                            cursor: "pointer",
+                            color: active ? "#f59e0b" : "var(--mut)",
+                            display: "inline-flex",
+                            alignItems: "center",
+                          }}
+                        >
+                          <FiStar
+                            size={15}
+                            fill={active ? "#f59e0b" : "none"}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="submit"
+                    className="btn p sm"
+                    style={{ padding: "6px 12px", fontSize: 12 }}
+                  >
+                    Kirim Komen
+                  </button>
                 </div>
-                <button
-                  type="submit"
-                  className="btn p sm"
-                  style={{ padding: "6px 12px", fontSize: 12 }}
-                >
-                  Kirim Komen
-                </button>
-              </div>
-            </form>
+              </form>
+            ) : (
+              <p className="sm mut" style={{ fontSize: 12, margin: 0 }}>
+                Masuk untuk menambahkan komen dan rating.
+              </p>
+            )}
 
             {comments.length === 0 ? (
               <p className="sm mut" style={{ fontSize: 12, margin: 0 }}>
@@ -343,6 +377,12 @@ export default function TugasPage({
   };
 
   const loadAntigravityTasks = useCallback(async () => {
+    if (!currentUser) {
+      setAntigravityTasks(mapPublicAntigravityTasks());
+      setLoadingAg(false);
+      return;
+    }
+
     try {
       setLoadingAg(true);
       const res = await tasksApi.list();
@@ -353,14 +393,25 @@ export default function TugasPage({
       });
       setAntigravityTasks(filtered);
     } catch (err) {
-      console.error("Gagal mengambil tugas Team Antigravity:", err);
-      showToastRef.current?.("Gagal memuat data Team Antigravity dari server.");
+      if (err.response?.status === 401) {
+        setAntigravityTasks(mapPublicAntigravityTasks());
+      } else {
+        console.error("Gagal mengambil tugas Team Antigravity:", err);
+        showToastRef.current?.("Gagal memuat data Team Antigravity dari server.");
+      }
     } finally {
       setLoadingAg(false);
     }
-  }, []);
+  }, [currentUser]);
 
   const loadGeminiTasks = useCallback(async () => {
+    if (!currentUser) {
+      setGeminiTasks(mapPublicGeminiTasks());
+      setGeminiError("");
+      setIsLoadingGemini(false);
+      return;
+    }
+
     setIsLoadingGemini(true);
     setGeminiError("");
     try {
@@ -368,15 +419,19 @@ export default function TugasPage({
       const rawList = extractTaskList(res).filter(isGeminiTask);
       setGeminiTasks(rawList.map((item, idx) => normalizeApiTask(item, idx)));
     } catch (err) {
-      setGeminiError(
-        err.response?.data?.error ||
-          err.response?.data?.message ||
-          "Gagal memuat tugas Team Gemini dari server.",
-      );
+      if (err.response?.status === 401) {
+        setGeminiTasks(mapPublicGeminiTasks());
+      } else {
+        setGeminiError(
+          err.response?.data?.error ||
+            err.response?.data?.message ||
+            "Gagal memuat tugas Team Gemini dari server.",
+        );
+      }
     } finally {
       setIsLoadingGemini(false);
     }
-  }, []);
+  }, [currentUser]);
 
   useEffect(() => {
     loadAntigravityTasks();
@@ -384,6 +439,10 @@ export default function TugasPage({
   }, [loadAntigravityTasks, loadGeminiTasks]);
 
   const handleToggleAgStatus = async (task, displayCode) => {
+    if (!currentUser) {
+      onShowToast?.("Masuk terlebih dahulu untuk mengubah status tugas.");
+      return;
+    }
     const currentStatus = toStatusIndex(task.status);
     const nextStatus = (currentStatus + 1) % statuses.length;
     const nextApiStatus = STATUS_API_VALUES[nextStatus];
@@ -421,6 +480,10 @@ export default function TugasPage({
   };
 
   const handleCycleGeminiStatus = async (task) => {
+    if (!currentUser) {
+      onShowToast?.("Masuk terlebih dahulu untuk mengubah status tugas.");
+      return;
+    }
     if (task.id === undefined || task.id === null || updatingId === task.id) return;
     const nextStatus = (task.status + 1) % statuses.length;
     setUpdatingId(task.id);
@@ -585,24 +648,26 @@ export default function TugasPage({
             </p>
           )}
 
-          <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-            <button
-              type="button"
-              className="btn sm"
-              style={{ padding: "6px 12px" }}
-              onClick={() => navigate(`/tugas/antigravity/edit/${task.id}`)}
-            >
-              Edit
-            </button>
-            <button
-              type="button"
-              className="btn sm"
-              style={{ padding: "6px 12px", color: "#ef4444" }}
-              onClick={() => handleDeleteAgTask(task)}
-            >
-              Hapus
-            </button>
-          </div>
+          {currentUser ? (
+            <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+              <button
+                type="button"
+                className="btn sm"
+                style={{ padding: "6px 12px" }}
+                onClick={() => navigate(`/tugas/antigravity/edit/${task.id}`)}
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                className="btn sm"
+                style={{ padding: "6px 12px", color: "#ef4444" }}
+                onClick={() => handleDeleteAgTask(task)}
+              >
+                Hapus
+              </button>
+            </div>
+          ) : null}
           {renderTaskCommentsSection(
             task.id ?? displayCode,
             task.assignee || task.pic || task.penanggung_jawab,
@@ -685,45 +750,47 @@ export default function TugasPage({
                 </p>
               )}
             </div>
-            <div className="task-actions">
-              <Link
-                className="btn-icon"
-                to={`/tugas/edit/${task.id}`}
-                state={{ task }}
-                title={`Edit ${task.code}`}
-              >
-                <FiEdit2 size={13} /> Edit
-              </Link>
-              {isConfirmingDelete ? (
-                <>
+            {currentUser ? (
+              <div className="task-actions">
+                <Link
+                  className="btn-icon"
+                  to={`/tugas/edit/${task.id}`}
+                  state={{ task }}
+                  title={`Edit ${task.code}`}
+                >
+                  <FiEdit2 size={13} /> Edit
+                </Link>
+                {isConfirmingDelete ? (
+                  <>
+                    <button
+                      type="button"
+                      className="btn-icon danger"
+                      disabled={isDeleting}
+                      onClick={() => handleDeleteGeminiTask(task)}
+                    >
+                      {isDeleting ? "Menghapus..." : "Ya, hapus"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-icon"
+                      disabled={isDeleting}
+                      onClick={() => setConfirmDeleteId(null)}
+                    >
+                      Batal
+                    </button>
+                  </>
+                ) : (
                   <button
                     type="button"
                     className="btn-icon danger"
-                    disabled={isDeleting}
-                    onClick={() => handleDeleteGeminiTask(task)}
+                    title={`Hapus ${task.code}`}
+                    onClick={() => setConfirmDeleteId(task.id)}
                   >
-                    {isDeleting ? "Menghapus..." : "Ya, hapus"}
+                    <FiTrash2 size={13} /> Hapus
                   </button>
-                  <button
-                    type="button"
-                    className="btn-icon"
-                    disabled={isDeleting}
-                    onClick={() => setConfirmDeleteId(null)}
-                  >
-                    Batal
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  className="btn-icon danger"
-                  title={`Hapus ${task.code}`}
-                  onClick={() => setConfirmDeleteId(task.id)}
-                >
-                  <FiTrash2 size={13} /> Hapus
-                </button>
-              )}
-            </div>
+                )}
+              </div>
+            ) : null}
           </div>
           {renderTaskCommentsSection(task.id ?? task.code, task.assignee)}
         </div>
@@ -742,7 +809,9 @@ export default function TugasPage({
             Gemini. Setiap kontribusi membawa proyek lebih dekat ke tujuan.
           </p>
           <p className="sm" style={{ color: "var(--pri)", marginTop: 14 }}>
-            Klik status pada kartu tugas untuk mengubahnya. Kedua tim terhubung langsung ke server.
+            {currentUser
+              ? "Klik status pada kartu tugas untuk mengubahnya. Kedua tim terhubung langsung ke server."
+              : "Tampilan publik bersifat baca-saja. Masuk untuk menambah atau mengubah tugas."}
           </p>
           <div className="grid g4" style={{ marginTop: 24 }}>
             <div className="card stat">
@@ -788,13 +857,15 @@ export default function TugasPage({
                     3 siswa / {antigravityTasks.length} tugas / {antigravityDoneCount} selesai
                   </small>
                 </div>
-                <Link
-                  to="/tugas/antigravity/tambah?team=antigravity"
-                  className="btn p sm"
-                  style={{ padding: "6px 12px" }}
-                >
-                  + Tugas
-                </Link>
+                {currentUser ? (
+                  <Link
+                    to="/tugas/antigravity/tambah?team=antigravity"
+                    className="btn p sm"
+                    style={{ padding: "6px 12px" }}
+                  >
+                    + Tugas
+                  </Link>
+                ) : null}
               </div>
               <div
                 style={{
@@ -840,9 +911,11 @@ export default function TugasPage({
                     3 siswa / {geminiTasks.length} tugas / {geminiDoneCount} selesai
                   </small>
                 </div>
-                <Link className="btn-add-task" to="/tugas/tambah">
-                  <FiPlus size={14} /> Tambah Tugas
-                </Link>
+                {currentUser ? (
+                  <Link className="btn-add-task" to="/tugas/tambah">
+                    <FiPlus size={14} /> Tambah Tugas
+                  </Link>
+                ) : null}
               </div>
               <div
                 style={{
