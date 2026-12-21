@@ -27,6 +27,26 @@ import {
 } from "../utils/taskMapper.js";
 
 const formatStatCount = (count) => String(count).padStart(2, "0");
+const PUBLIC_AG_TASKS_CACHE_KEY = "toco_ojt_public_ag_tasks_cache";
+const PUBLIC_GM_TASKS_CACHE_KEY = "toco_ojt_public_gm_tasks_cache";
+
+const readCachedTasks = (key) => {
+  try {
+    const raw = window.localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+const writeCachedTasks = (key, list) => {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(list));
+  } catch {
+    // Ignore storage errors
+  }
+};
 
 const STATUS_API_VALUES = ["todo", "in_progress", "done"];
 
@@ -377,12 +397,6 @@ export default function TugasPage({
   };
 
   const loadAntigravityTasks = useCallback(async () => {
-    if (!currentUser) {
-      setAntigravityTasks(mapPublicAntigravityTasks());
-      setLoadingAg(false);
-      return;
-    }
-
     try {
       setLoadingAg(true);
       const res = await tasksApi.list();
@@ -391,10 +405,13 @@ export default function TugasPage({
         const t = String(item.team || "").toLowerCase();
         return t === "a" || t === "antigravity" || t === "team antigravity";
       });
+      writeCachedTasks(PUBLIC_AG_TASKS_CACHE_KEY, filtered);
       setAntigravityTasks(filtered);
     } catch (err) {
       if (err.response?.status === 401) {
-        setAntigravityTasks(mapPublicAntigravityTasks());
+        setAntigravityTasks(
+          readCachedTasks(PUBLIC_AG_TASKS_CACHE_KEY) || mapPublicAntigravityTasks(),
+        );
       } else {
         console.error("Gagal mengambil tugas Team Antigravity:", err);
         showToastRef.current?.("Gagal memuat data Team Antigravity dari server.");
@@ -402,25 +419,22 @@ export default function TugasPage({
     } finally {
       setLoadingAg(false);
     }
-  }, [currentUser]);
+  }, []);
 
   const loadGeminiTasks = useCallback(async () => {
-    if (!currentUser) {
-      setGeminiTasks(mapPublicGeminiTasks());
-      setGeminiError("");
-      setIsLoadingGemini(false);
-      return;
-    }
-
     setIsLoadingGemini(true);
     setGeminiError("");
     try {
       const res = await tasksApi.list();
       const rawList = extractTaskList(res).filter(isGeminiTask);
-      setGeminiTasks(rawList.map((item, idx) => normalizeApiTask(item, idx)));
+      const normalized = rawList.map((item, idx) => normalizeApiTask(item, idx));
+      writeCachedTasks(PUBLIC_GM_TASKS_CACHE_KEY, normalized);
+      setGeminiTasks(normalized);
     } catch (err) {
       if (err.response?.status === 401) {
-        setGeminiTasks(mapPublicGeminiTasks());
+        setGeminiTasks(
+          readCachedTasks(PUBLIC_GM_TASKS_CACHE_KEY) || mapPublicGeminiTasks(),
+        );
       } else {
         setGeminiError(
           err.response?.data?.error ||
@@ -431,7 +445,7 @@ export default function TugasPage({
     } finally {
       setIsLoadingGemini(false);
     }
-  }, [currentUser]);
+  }, []);
 
   useEffect(() => {
     loadAntigravityTasks();
@@ -489,7 +503,9 @@ export default function TugasPage({
     setUpdatingId(task.id);
 
     try {
-      const res = await tasksApi.patch(task.id, { status: nextStatus });
+      const res = await tasksApi.patch(task.id, {
+        status: STATUS_API_VALUES[nextStatus],
+      });
       const updated = res ? normalizeApiTask(extractSingleTask(res)) : null;
       setGeminiTasks((current) =>
         current.map((item) =>

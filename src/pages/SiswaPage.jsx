@@ -9,6 +9,38 @@ import {
 } from "../utils/studentMapper.js";
 
 const formatCount = (count) => String(count).padStart(2, "0");
+const PUBLIC_STUDENTS_CACHE_KEY = "toco_ojt_public_students_cache";
+
+const toPublicStudentShape = (student) => ({
+  id: student.id,
+  team: student.team,
+  name: student.name,
+  role: student.role,
+  bio: student.bio,
+  skills: student.skills,
+  cvUrl: student.cvUrl,
+});
+
+const readCachedStudents = () => {
+  try {
+    const raw = window.localStorage.getItem(PUBLIC_STUDENTS_CACHE_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+const writeCachedStudents = (list) => {
+  try {
+    window.localStorage.setItem(
+      PUBLIC_STUDENTS_CACHE_KEY,
+      JSON.stringify(list.map(toPublicStudentShape)),
+    );
+  } catch {
+    // Ignore storage errors
+  }
+};
 
 const mapPublicStudents = () =>
   publicStudents.map(([team, name, role, bio, skills, cvUrl], index) => ({
@@ -30,19 +62,14 @@ export default function SiswaPage({ currentUser, onShowToast }) {
   const loadStudents = useCallback(async () => {
     setIsLoading(true);
     setError("");
-    if (!currentUser) {
-      setStudents(mapPublicStudents());
-      setIsLoading(false);
-      return;
-    }
-
     try {
       const res = await studentsApi.list();
-      const rawList = extractStudentList(res);
-      setStudents(rawList.map(normalizeApiStudent));
+      const normalized = extractStudentList(res).map(normalizeApiStudent);
+      writeCachedStudents(normalized);
+      setStudents(currentUser ? normalized : normalized.map(toPublicStudentShape));
     } catch (err) {
       if (err.response?.status === 401) {
-        setStudents(mapPublicStudents());
+        setStudents(readCachedStudents() || mapPublicStudents());
       } else {
         setError(
           err.response?.data?.error ||
