@@ -171,6 +171,7 @@ function App() {
             element={
               <ProtectedRoute currentUser={currentUser}>
                 <TugasPage
+                  currentUser={currentUser}
                   taskFilter={taskFilter}
                   onFilterChange={setTaskFilter}
                   taskStatuses={taskStatuses}

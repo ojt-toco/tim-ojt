@@ -5,8 +5,10 @@ import { statuses, students } from "../data/ojtData.js";
 import { tasksApi } from "../services/api.js";
 import {
   extractSingleTask,
+  getTaskDates,
   normalizeApiTask,
-  normalizeTaskStatus,
+  saveTaskDates,
+  toDateInputValue,
 } from "../utils/taskMapper.js";
 
 const geminiMembers = students
@@ -25,13 +27,31 @@ export default function TugasFormPage({ onShowToast }) {
   const location = useLocation();
   const initialTaskFromState = location.state?.task;
 
-  const [formData, setFormData] = useState(() => ({
-    code: initialTaskFromState?.code || "",
-    title: initialTaskFromState?.title || "",
-    description: initialTaskFromState?.description || "",
-    assignee: initialTaskFromState?.assignee === "-" ? "" : initialTaskFromState?.assignee || "",
-    status: initialTaskFromState?.status ?? "Belum dimulai",
-  }));
+  const [formData, setFormData] = useState(() => {
+    const initialDates = initialTaskFromState
+      ? getTaskDates(initialTaskFromState)
+      : { startDate: "", dueDate: "" };
+
+    return {
+      code: initialTaskFromState?.code || "",
+      title: initialTaskFromState?.title || "",
+      description: initialTaskFromState?.description || "",
+      assignee:
+        initialTaskFromState?.assignee === "-"
+          ? ""
+          : initialTaskFromState?.assignee || "",
+      status:
+        typeof initialTaskFromState?.status === "number"
+          ? statuses[initialTaskFromState.status] ?? "Belum dimulai"
+          : initialTaskFromState?.status ?? "Belum dimulai",
+      startDate: toDateInputValue(
+        initialTaskFromState?.startDate || initialDates.startDate
+      ),
+      dueDate: toDateInputValue(
+        initialTaskFromState?.dueDate || initialDates.dueDate
+      ),
+    };
+  });
   const [isLoading, setIsLoading] = useState(isEditMode && !initialTaskFromState);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -52,7 +72,9 @@ export default function TugasFormPage({ onShowToast }) {
           title: normalized.title,
           description: normalized.description,
           assignee: normalized.assignee === "-" ? "" : normalized.assignee,
-          status: normalized.status,
+          status: statuses[normalized.status] ?? "Belum dimulai",
+          startDate: normalized.startDate || "",
+          dueDate: normalized.dueDate || "",
         });
       } catch (err) {
         if (ignore) return;
@@ -94,6 +116,14 @@ export default function TugasFormPage({ onShowToast }) {
       setError("Judul tugas wajib diisi.");
       return;
     }
+    if (
+      formData.startDate &&
+      formData.dueDate &&
+      formData.dueDate < formData.startDate
+    ) {
+      setError("Tanggal selesai tidak boleh lebih awal dari tanggal pembuatan.");
+      return;
+    }
 
     setError("");
     setIsSubmitting(true);
@@ -110,9 +140,21 @@ export default function TugasFormPage({ onShowToast }) {
     try {
       if (isEditMode) {
         await tasksApi.update(id, payload);
+        saveTaskDates(id, {
+          startDate: formData.startDate,
+          dueDate: formData.dueDate,
+        });
         onShowToast?.(`Tugas "${trimmedTitle}" berhasil diperbarui`);
       } else {
-        await tasksApi.create(payload);
+        const res = await tasksApi.create(payload);
+        const created = extractSingleTask(res);
+        const createdId = created?.id ?? created?._id ?? created?.task_id;
+        if (createdId !== undefined && createdId !== null) {
+          saveTaskDates(createdId, {
+            startDate: formData.startDate,
+            dueDate: formData.dueDate,
+          });
+        }
         onShowToast?.(`Tugas "${trimmedTitle}" berhasil ditambahkan`);
       }
       navigate("/tugas");
@@ -232,6 +274,33 @@ export default function TugasFormPage({ onShowToast }) {
                       <option key={member} value={member} />
                     ))}
                   </datalist>
+                </div>
+
+                <div className="form-grid">
+                  <div className="field">
+                    <label htmlFor="task-start-date">Tanggal Pembuatan</label>
+                    <input
+                      id="task-start-date"
+                      name="startDate"
+                      type="date"
+                      className="input"
+                      value={formData.startDate}
+                      onChange={handleChange}
+                    />
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="task-due-date">Tanggal Selesai</label>
+                    <input
+                      id="task-due-date"
+                      name="dueDate"
+                      type="date"
+                      className="input"
+                      min={formData.startDate || undefined}
+                      value={formData.dueDate}
+                      onChange={handleChange}
+                    />
+                  </div>
                 </div>
 
                 {error ? (

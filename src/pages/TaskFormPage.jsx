@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { tasksApi } from "../services/api.js";
+import {
+  extractSingleTask,
+  getTaskDates,
+  saveTaskDates,
+} from "../utils/taskMapper.js";
 
 const STATUS_OPTIONS = [
   { value: "todo", label: "Belum dimulai" },
@@ -39,6 +44,8 @@ export default function TaskFormPage({ onShowToast }) {
     description: "",
     assignee: "",
     status: "todo",
+    startDate: "",
+    dueDate: "",
   });
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
@@ -56,6 +63,7 @@ export default function TaskFormPage({ onShowToast }) {
         const res = await tasksApi.getById(id);
         if (cancelled) return;
         const item = res?.data || res;
+        const { startDate, dueDate } = getTaskDates(item);
         setFormData({
           code: item.code || item.task_code || "",
           team: normalizeTeam(item.team || defaultTeam),
@@ -63,6 +71,8 @@ export default function TaskFormPage({ onShowToast }) {
           description: item.description || item.desc || "",
           assignee: item.assignee || item.pic || item.penanggung_jawab || "",
           status: normalizeStatus(item.status),
+          startDate,
+          dueDate,
         });
       } catch (err) {
         if (cancelled) return;
@@ -90,6 +100,15 @@ export default function TaskFormPage({ onShowToast }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (
+      formData.startDate &&
+      formData.dueDate &&
+      formData.dueDate < formData.startDate
+    ) {
+      setError("Tanggal selesai tidak boleh lebih awal dari tanggal pembuatan.");
+      return;
+    }
+
     setError("");
     setSaving(true);
 
@@ -105,9 +124,21 @@ export default function TaskFormPage({ onShowToast }) {
 
       if (isEdit) {
         await tasksApi.update(id, payload);
+        saveTaskDates(id, {
+          startDate: formData.startDate,
+          dueDate: formData.dueDate,
+        });
         showToastRef.current?.("Tugas berhasil diperbarui.");
       } else {
-        await tasksApi.create(payload);
+        const res = await tasksApi.create(payload);
+        const created = extractSingleTask(res);
+        const createdId = created?.id ?? created?._id ?? created?.task_id;
+        if (createdId !== undefined && createdId !== null) {
+          saveTaskDates(createdId, {
+            startDate: formData.startDate,
+            dueDate: formData.dueDate,
+          });
+        }
         showToastRef.current?.("Tugas baru berhasil ditambahkan.");
       }
       navigate("/tugas");
@@ -220,6 +251,33 @@ export default function TaskFormPage({ onShowToast }) {
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div className="form-grid">
+              <div className="field">
+                <label htmlFor="ag-task-start-date">Tanggal Pembuatan</label>
+                <input
+                  id="ag-task-start-date"
+                  type="date"
+                  name="startDate"
+                  className="input"
+                  value={formData.startDate}
+                  onChange={handleChange}
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="ag-task-due-date">Tanggal Selesai</label>
+                <input
+                  id="ag-task-due-date"
+                  type="date"
+                  name="dueDate"
+                  className="input"
+                  min={formData.startDate || undefined}
+                  value={formData.dueDate}
+                  onChange={handleChange}
+                />
+              </div>
             </div>
 
             {error ? (

@@ -1,12 +1,27 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { FiEdit2, FiPlus, FiRefreshCw, FiTrash2 } from "react-icons/fi";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  FiEdit2,
+  FiMessageSquare,
+  FiPlus,
+  FiRefreshCw,
+  FiStar,
+  FiTrash2,
+} from "react-icons/fi";
 import { Link, useNavigate } from "react-router-dom";
 import FilterChips from "../components/FilterChips.jsx";
 import { statuses } from "../data/ojtData.js";
 import { tasksApi } from "../services/api.js";
 import {
+  addTaskComment,
+  getAllTaskComments,
+  isRatedTaskOwner,
+  removeTaskComment,
+} from "../utils/taskComments.js";
+import {
   extractSingleTask,
   extractTaskList,
+  formatShortDate,
+  getTaskDates,
   isGeminiTask,
   normalizeApiTask,
 } from "../utils/taskMapper.js";
@@ -21,7 +36,17 @@ const toStatusIndex = (status) => {
   return 0;
 };
 
+const getAssigneeFirstNames = (rawAssignee) => {
+  const text = String(rawAssignee ?? "").trim();
+  if (!text || text === "-") return [];
+  return text
+    .split(/[,/&]+/)
+    .map((part) => part.trim().split(/\s+/)[0]?.replace(/[^a-zA-Z0-9À-ÿ'-]/g, ""))
+    .filter(Boolean);
+};
+
 export default function TugasPage({
+  currentUser,
   taskFilter,
   onFilterChange,
   onShowToast,
@@ -41,6 +66,281 @@ export default function TugasPage({
   const [updatingId, setUpdatingId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+  const [agFilter, setAgFilter] = useState("all");
+  const [geminiFilter, setGeminiFilter] = useState("all");
+  const [commentsMap, setCommentsMap] = useState(() => getAllTaskComments());
+  const [openCommentsTaskId, setOpenCommentsTaskId] = useState(null);
+  const [commentDrafts, setCommentDrafts] = useState({});
+
+  const defaultCommenterName =
+    currentUser?.nama ||
+    currentUser?.username ||
+    currentUser?.name ||
+    currentUser?.email ||
+    "";
+
+  const getDraft = (taskKey) =>
+    commentDrafts[taskKey] || {
+      name: defaultCommenterName,
+      description: "",
+      rating: 5,
+    };
+
+  const updateDraft = (taskKey, patch) => {
+    setCommentDrafts((prev) => ({
+      ...prev,
+      [taskKey]: {
+        ...getDraft(taskKey),
+        ...patch,
+      },
+    }));
+  };
+
+  const handleSubmitComment = (event, taskKey) => {
+    event.preventDefault();
+    const draft = getDraft(taskKey);
+    const trimmedName = draft.name.trim();
+    const trimmedDesc = draft.description.trim();
+
+    if (!trimmedName) {
+      onShowToast?.("Nama wajib diisi untuk mengirim komen.");
+      return;
+    }
+    if (!trimmedDesc) {
+      onShowToast?.("Deskripsi komen wajib diisi.");
+      return;
+    }
+
+    const updatedList = addTaskComment(taskKey, {
+      name: trimmedName,
+      description: trimmedDesc,
+      rating: draft.rating,
+    });
+    setCommentsMap((prev) => ({ ...prev, [taskKey]: updatedList }));
+    setCommentDrafts((prev) => ({
+      ...prev,
+      [taskKey]: {
+        name: trimmedName,
+        description: "",
+        rating: 5,
+      },
+    }));
+    onShowToast?.("Komen berhasil ditambahkan.");
+  };
+
+  const handleDeleteComment = (taskKey, commentId, taskAssignee) => {
+    if (!isRatedTaskOwner(taskAssignee, currentUser)) {
+      onShowToast?.(
+        "Komen hanya dapat dihapus oleh pengguna yang diberi rating pada tugas ini.",
+      );
+      return;
+    }
+
+    const updatedList = removeTaskComment(taskKey, commentId);
+    setCommentsMap((prev) => ({ ...prev, [taskKey]: updatedList }));
+    onShowToast?.("Komen berhasil dihapus.");
+  };
+
+  const renderTaskCommentsSection = (taskKey, taskAssignee) => {
+    const key = String(taskKey);
+    const comments = commentsMap[key] || [];
+    const isOpen = openCommentsTaskId === key;
+    const canDelete = isRatedTaskOwner(taskAssignee, currentUser);
+    const draft = getDraft(key);
+
+    return (
+      <div
+        style={{
+          marginTop: 10,
+          paddingTop: 10,
+          borderTop: "1px solid var(--line)",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 8,
+          }}
+        >
+          <button
+            type="button"
+            className="btn-icon"
+            onClick={() => setOpenCommentsTaskId(isOpen ? null : key)}
+          >
+            <FiMessageSquare size={13} /> Komen ({comments.length})
+          </button>
+          {comments.length > 0 ? (
+            <span className="sm mut" style={{ fontSize: 11 }}>
+              ★{" "}
+              {(
+                comments.reduce((sum, item) => sum + Number(item.rating || 0), 0) /
+                comments.length
+              ).toFixed(1)}
+            </span>
+          ) : null}
+        </div>
+
+        {isOpen ? (
+          <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 10 }}>
+            <form
+              onSubmit={(e) => handleSubmitComment(e, key)}
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: 8,
+                padding: 10,
+                borderRadius: 8,
+                background: "var(--alt)",
+                border: "1px solid var(--line)",
+              }}
+            >
+              <input
+                type="text"
+                className="input"
+                placeholder="Nama"
+                value={draft.name}
+                onChange={(e) => updateDraft(key, { name: e.target.value })}
+                style={{ padding: "7px 10px", fontSize: 13 }}
+                required
+              />
+              <textarea
+                rows={2}
+                className="input"
+                placeholder="Tulis deskripsi komen..."
+                value={draft.description}
+                onChange={(e) =>
+                  updateDraft(key, { description: e.target.value })
+                }
+                style={{ padding: "7px 10px", fontSize: 13 }}
+                required
+              />
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 8,
+                  flexWrap: "wrap",
+                }}
+              >
+                <div
+                  style={{ display: "flex", alignItems: "center", gap: 4 }}
+                  role="group"
+                  aria-label="Rating bintang 1 sampai 5"
+                >
+                  <span className="sm mut" style={{ fontSize: 12, marginRight: 4 }}>
+                    Rating:
+                  </span>
+                  {[1, 2, 3, 4, 5].map((star) => {
+                    const active = star <= draft.rating;
+                    return (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => updateDraft(key, { rating: star })}
+                        aria-label={`Beri ${star} bintang`}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          padding: 2,
+                          cursor: "pointer",
+                          color: active ? "#f59e0b" : "var(--mut)",
+                          display: "inline-flex",
+                          alignItems: "center",
+                        }}
+                      >
+                        <FiStar
+                          size={15}
+                          fill={active ? "#f59e0b" : "none"}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="submit"
+                  className="btn p sm"
+                  style={{ padding: "6px 12px", fontSize: 12 }}
+                >
+                  Kirim Komen
+                </button>
+              </div>
+            </form>
+
+            {comments.length === 0 ? (
+              <p className="sm mut" style={{ fontSize: 12, margin: 0 }}>
+                Belum ada komen pada tugas ini.
+              </p>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {comments.map((comment) => (
+                  <div
+                    key={comment.id}
+                    style={{
+                      padding: 10,
+                      borderRadius: 8,
+                      border: "1px solid var(--line)",
+                      background: "var(--bg)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 8,
+                      }}
+                    >
+                      <strong style={{ fontSize: 13 }}>{comment.name}</strong>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                        }}
+                      >
+                        <span
+                          style={{
+                            color: "#f59e0b",
+                            fontSize: 12,
+                            letterSpacing: 1,
+                          }}
+                          aria-label={`Rating ${comment.rating} dari 5`}
+                        >
+                          {"★".repeat(comment.rating)}
+                          {"☆".repeat(5 - comment.rating)}
+                        </span>
+                        {canDelete ? (
+                          <button
+                            type="button"
+                            className="btn-icon danger"
+                            title="Hapus komen"
+                            onClick={() =>
+                              handleDeleteComment(key, comment.id, taskAssignee)
+                            }
+                          >
+                            <FiTrash2 size={12} />
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                    <p
+                      className="mut sm"
+                      style={{ fontSize: 12, margin: "4px 0 0 0" }}
+                    >
+                      {comment.description}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : null}
+      </div>
+    );
+  };
 
   const loadAntigravityTasks = useCallback(async () => {
     try {
@@ -167,8 +467,45 @@ export default function TugasPage({
     }
   };
 
+  const agFirstNameOptions = useMemo(() => {
+    const namesMap = new Map();
+    antigravityTasks.forEach((task) => {
+      for (const firstName of getAssigneeFirstNames(
+        task.assignee || task.pic || task.penanggung_jawab,
+      )) {
+        const key = firstName.toLowerCase();
+        if (!namesMap.has(key)) namesMap.set(key, firstName);
+      }
+    });
+    return Array.from(namesMap.entries()).sort(([, a], [, b]) =>
+      a.localeCompare(b, "id"),
+    );
+  }, [antigravityTasks]);
+
+  const geminiFirstNameOptions = useMemo(() => {
+    const namesMap = new Map();
+    geminiTasks.forEach((task) => {
+      for (const firstName of getAssigneeFirstNames(task.assignee)) {
+        const key = firstName.toLowerCase();
+        if (!namesMap.has(key)) namesMap.set(key, firstName);
+      }
+    });
+    return Array.from(namesMap.entries()).sort(([, a], [, b]) =>
+      a.localeCompare(b, "id"),
+    );
+  }, [geminiTasks]);
+
+  const matchesFirstName = (rawAssignee, selectedFilter) => {
+    if (selectedFilter === "all") return true;
+    return getAssigneeFirstNames(rawAssignee).some(
+      (name) => name.toLowerCase() === selectedFilter,
+    );
+  };
+
   const filteredGemini = geminiTasks.filter(
-    (task) => taskFilter === "all" || task.status === Number(taskFilter),
+    (task) =>
+      (taskFilter === "all" || task.status === Number(taskFilter)) &&
+      matchesFirstName(task.assignee, geminiFilter),
   );
 
   const allStatuses = [
@@ -202,19 +539,27 @@ export default function TugasPage({
       }))
       .filter(
         ({ task }) =>
-          taskFilter === "all" || toStatusIndex(task.status) === Number(taskFilter),
+          (taskFilter === "all" ||
+            toStatusIndex(task.status) === Number(taskFilter)) &&
+          matchesFirstName(
+            task.assignee || task.pic || task.penanggung_jawab,
+            agFilter,
+          ),
       );
 
     if (!filteredTasks.length) {
       return (
         <p className="mut sm" style={{ padding: 12 }}>
-          Belum ada tugas atau tidak ada tugas dengan status ini.
+          Belum ada tugas atau tidak ada tugas yang sesuai filter.
         </p>
       );
     }
 
     return filteredTasks.map(({ task, displayCode }) => {
       const statusIdx = toStatusIndex(task.status);
+      const { startDate, dueDate } = getTaskDates(task);
+      const formattedStart = formatShortDate(startDate);
+      const formattedDue = formatShortDate(dueDate);
       return (
         <div className="task" key={task.id}>
           <div className="t">
@@ -234,6 +579,11 @@ export default function TugasPage({
             Penanggung jawab /{" "}
             {task.assignee || task.pic || task.penanggung_jawab || "-"}
           </p>
+          {(formattedStart || formattedDue) && (
+            <p className="sm mut" style={{ marginTop: 4, fontSize: 11 }}>
+              Tanggal / {formattedStart || "-"} - {formattedDue || "-"}
+            </p>
+          )}
 
           <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
             <button
@@ -253,6 +603,10 @@ export default function TugasPage({
               Hapus
             </button>
           </div>
+          {renderTaskCommentsSection(
+            task.id ?? displayCode,
+            task.assignee || task.pic || task.penanggung_jawab,
+          )}
         </div>
       );
     });
@@ -291,7 +645,7 @@ export default function TugasPage({
     if (!filteredGemini.length) {
       return (
         <p className="mut sm" style={{ padding: 12 }}>
-          Tidak ada tugas dengan status ini. Pilih filter lain.
+          Tidak ada tugas yang sesuai filter. Pilih filter lain.
         </p>
       );
     }
@@ -300,6 +654,8 @@ export default function TugasPage({
       const isConfirmingDelete = confirmDeleteId === task.id;
       const isDeleting = deletingId === task.id;
       const isUpdating = updatingId === task.id;
+      const formattedStart = formatShortDate(task.startDate);
+      const formattedDue = formatShortDate(task.dueDate);
 
       return (
         <div className="task" key={task.id ?? task.code}>
@@ -319,9 +675,16 @@ export default function TugasPage({
           <h4>{task.title}</h4>
           {task.description ? <p className="mut sm">{task.description}</p> : null}
           <div className="task-foot">
-            <p className="sm mut" style={{ fontSize: 11 }}>
-              Penanggung jawab / {task.assignee}
-            </p>
+            <div>
+              <p className="sm mut" style={{ fontSize: 11 }}>
+                Penanggung jawab / {task.assignee}
+              </p>
+              {(formattedStart || formattedDue) && (
+                <p className="sm mut" style={{ fontSize: 11, marginTop: 2 }}>
+                  Tanggal / {formattedStart || "-"} - {formattedDue || "-"}
+                </p>
+              )}
+            </div>
             <div className="task-actions">
               <Link
                 className="btn-icon"
@@ -362,6 +725,7 @@ export default function TugasPage({
               )}
             </div>
           </div>
+          {renderTaskCommentsSection(task.id ?? task.code, task.assignee)}
         </div>
       );
     });
@@ -432,6 +796,38 @@ export default function TugasPage({
                   + Tugas
                 </Link>
               </div>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "flex-end",
+                  gap: 8,
+                  padding: "0 12px 12px",
+                }}
+              >
+                <label
+                  htmlFor="filter-ag-assignee"
+                  className="sm mut"
+                  style={{ whiteSpace: "nowrap" }}
+                >
+                  Filter
+                </label>
+                <select
+                  id="filter-ag-assignee"
+                  className="input"
+                  value={agFilter}
+                  onChange={(e) => setAgFilter(e.target.value)}
+                  aria-label="Filter tugas Team Antigravity"
+                  style={{ width: "auto", minWidth: 160, padding: "6px 10px" }}
+                >
+                  <option value="all">Semua</option>
+                  {agFirstNameOptions.map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
               {renderAntigravityTasks()}
             </div>
 
@@ -447,6 +843,38 @@ export default function TugasPage({
                 <Link className="btn-add-task" to="/tugas/tambah">
                   <FiPlus size={14} /> Tambah Tugas
                 </Link>
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "flex-end",
+                  gap: 8,
+                  padding: "0 12px 12px",
+                }}
+              >
+                <label
+                  htmlFor="filter-gemini-assignee"
+                  className="sm mut"
+                  style={{ whiteSpace: "nowrap" }}
+                >
+                  Filter
+                </label>
+                <select
+                  id="filter-gemini-assignee"
+                  className="input"
+                  value={geminiFilter}
+                  onChange={(e) => setGeminiFilter(e.target.value)}
+                  aria-label="Filter tugas Team Gemini"
+                  style={{ width: "auto", minWidth: 160, padding: "6px 10px" }}
+                >
+                  <option value="all">Semua</option>
+                  {geminiFirstNameOptions.map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
               </div>
               {renderGeminiTasks()}
             </div>
