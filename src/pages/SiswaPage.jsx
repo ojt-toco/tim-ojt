@@ -53,6 +53,18 @@ const mapPublicStudents = () =>
     cvUrl,
   }));
 
+const normalizeStudentName = (name) => String(name ?? "").trim().toLowerCase();
+
+const mergeWithPublicStudents = (apiStudents) => {
+  const existingNames = new Set(
+    apiStudents.map((student) => normalizeStudentName(student.name)).filter(Boolean),
+  );
+  const missingPublicStudents = mapPublicStudents().filter(
+    (student) => !existingNames.has(normalizeStudentName(student.name)),
+  );
+  return [...apiStudents, ...missingPublicStudents];
+};
+
 export default function SiswaPage({ currentUser, onShowToast }) {
   const [teamFilter, setTeamFilter] = useState("all");
   const [students, setStudents] = useState([]);
@@ -65,11 +77,12 @@ export default function SiswaPage({ currentUser, onShowToast }) {
     try {
       const res = await studentsApi.list();
       const normalized = extractStudentList(res).map(normalizeApiStudent);
-      writeCachedStudents(normalized);
-      setStudents(currentUser ? normalized : normalized.map(toPublicStudentShape));
+      const merged = mergeWithPublicStudents(normalized);
+      writeCachedStudents(merged);
+      setStudents(currentUser ? merged : merged.map(toPublicStudentShape));
     } catch (err) {
       if (err.response?.status === 401) {
-        setStudents(readCachedStudents() || mapPublicStudents());
+        setStudents(mergeWithPublicStudents(readCachedStudents() || []));
       } else {
         setError(
           err.response?.data?.error ||
