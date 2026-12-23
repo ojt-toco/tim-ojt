@@ -16,6 +16,7 @@ import TaskFormPage from "./pages/TaskFormPage.jsx";
 import TugasFormPage from "./pages/TugasFormPage.jsx";
 import TugasPage from "./pages/TugasPage.jsx";
 import { logout } from "./services/api.js";
+import Antigravity from "./pages/Antigravity.jsx";
 import {
   clearStoredUser,
   getStoredUser,
@@ -24,6 +25,7 @@ import {
 
 const routeTitles = {
   "/": "Beranda",
+  "/antigravity": "Antigravity",
   "/target": "Target",
   "/tugas": "Tugas tim",
   "/tugas/tambah": "Tambah Tugas",
@@ -124,6 +126,8 @@ function App() {
               <BerandaPage onSelectTeamTasks={() => setTaskFilter("all")} />
             }
           />
+
+          <Route path="/antigravity" element={<Antigravity />} />
 
           <Route
             path="/login"
