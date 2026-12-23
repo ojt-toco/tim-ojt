@@ -13,7 +13,8 @@ import {
   FiUsers,
 } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
-import { dailyTasksApi, usersApi } from "../services/api.js";
+import { dailyTasksApi, studentsApi, usersApi } from "../services/api.js";
+import { extractStudentList, normalizeApiStudent } from "../utils/studentMapper.js";
 
 const formatDateLabel = (rawDate) => {
   if (!rawDate) return "-";
@@ -29,6 +30,9 @@ const formatDateLabel = (rawDate) => {
 
 const getInitial = (name) =>
   String(name || "M").trim().charAt(0).toUpperCase() || "M";
+
+const normalizeNameKey = (name) =>
+  String(name || "").trim().replace(/\s+/g, " ").toLowerCase();
 
 export default function PembimbingDashboardPage({
   currentUser,
@@ -57,34 +61,37 @@ export default function PembimbingDashboardPage({
     setIsLoading(true);
     setError("");
     try {
-      const [membersData, reportsData] = await Promise.all([
+      const [studentsData, membersData, reportsData] = await Promise.all([
+        studentsApi.list(),
         usersApi.listMembers().catch(() => []),
         dailyTasksApi.list(),
       ]);
       const listReports = Array.isArray(reportsData) ? reportsData : [];
       setReports(listReports);
 
-      const memberMap = new Map();
+      const membersByName = new Map();
       (Array.isArray(membersData) ? membersData : []).forEach((m) => {
-        if (m?.id) {
-          memberMap.set(String(m.id), {
-            id: String(m.id),
-            name: m.name || m.email || "Member",
-            email: m.email || "",
-          });
+        const key = normalizeNameKey(m?.name);
+        if (key && !membersByName.has(key)) {
+          membersByName.set(key, m);
         }
       });
-      listReports.forEach((r) => {
-        const key = String(r.userId || r.userEmail || "");
-        if (key && !memberMap.has(key)) {
-          memberMap.set(key, {
-            id: key,
-            name: r.userName || r.userEmail || "Member",
-            email: r.userEmail || "",
-          });
-        }
+
+      const studentList = extractStudentList(studentsData).map(normalizeApiStudent);
+      const mappedStudents = studentList.map((student) => {
+        const nameKey = normalizeNameKey(student.name);
+        const matchedMember = membersByName.get(nameKey);
+        return {
+          id: String(student.id),
+          name: student.name,
+          team: student.team,
+          role: student.role,
+          email: matchedMember?.email || student.ownerEmail || "",
+          matchedUserId: matchedMember?.id ? String(matchedMember.id) : "",
+          nameKey,
+        };
       });
-      setMembers(Array.from(memberMap.values()));
+      setMembers(mappedStudents);
 
       const initialDrafts = {};
       listReports.forEach((r) => {
@@ -106,10 +113,26 @@ export default function PembimbingDashboardPage({
     loadData();
   }, [loadData]);
 
+  const reportBelongsToStudent = useCallback((report, student) => {
+    if (!report || !student) return false;
+    if (student.matchedUserId && String(report.userId) === student.matchedUserId) {
+      return true;
+    }
+    if (
+      student.email &&
+      report.userEmail &&
+      report.userEmail.trim().toLowerCase() === student.email.trim().toLowerCase()
+    ) {
+      return true;
+    }
+    const reportNameKey = normalizeNameKey(report.userName);
+    return Boolean(student.nameKey && reportNameKey && reportNameKey === student.nameKey);
+  }, []);
+
   const memberCards = useMemo(() => {
     return members.map((member) => {
-      const memberReports = reports.filter(
-        (r) => String(r.userId || r.userEmail) === member.id
+      const memberReports = reports.filter((r) =>
+        reportBelongsToStudent(r, member)
       );
       const reviewedCount = memberReports.filter(
         (r) => r.feedbackStatus === "reviewed"
@@ -122,29 +145,37 @@ export default function PembimbingDashboardPage({
         latestDate: memberReports[0]?.date || "",
       };
     });
-  }, [members, reports]);
+  }, [members, reports, reportBelongsToStudent]);
 
   const selectedMember = useMemo(
     () => memberCards.find((m) => m.id === selectedMemberId) || null,
     [memberCards, selectedMemberId]
   );
 
+  const studentReports = useMemo(
+    () =>
+      reports.filter((item) =>
+        members.some((student) => reportBelongsToStudent(item, student))
+      ),
+    [reports, members, reportBelongsToStudent]
+  );
+
   const stats = useMemo(() => {
-    const reviewed = reports.filter(
+    const reviewed = studentReports.filter(
       (item) => item.feedbackStatus === "reviewed"
     ).length;
     return {
       members: members.length,
-      total: reports.length,
+      total: studentReports.length,
       reviewed,
-      pending: reports.length - reviewed,
+      pending: studentReports.length - reviewed,
     };
-  }, [members, reports]);
+  }, [members, studentReports]);
 
   const filteredReports = useMemo(() => {
-    if (!selectedMemberId) return [];
+    if (!selectedMember) return [];
     return reports.filter((item) => {
-      if (String(item.userId || item.userEmail) !== selectedMemberId) {
+      if (!reportBelongsToStudent(item, selectedMember)) {
         return false;
       }
       if (dateFilter && item.date !== dateFilter) return false;
@@ -153,7 +184,7 @@ export default function PembimbingDashboardPage({
       }
       return true;
     });
-  }, [reports, selectedMemberId, dateFilter, statusFilter]);
+  }, [reports, selectedMember, reportBelongsToStudent, dateFilter, statusFilter]);
 
   const handleOpenMember = (memberId) => {
     setSelectedMemberId(memberId);
@@ -374,7 +405,7 @@ export default function PembimbingDashboardPage({
                               whiteSpace: "nowrap",
                             }}
                           >
-                            {member.email || "Peserta OJT"}
+                            {member.role || member.email || "Peserta OJT"}
                           </p>
                         </div>
                       </div>
@@ -386,6 +417,9 @@ export default function PembimbingDashboardPage({
                           flexWrap: "wrap",
                         }}
                       >
+                        <span className={`badge ${member.team}`}>
+                          {member.team === "g" ? "Gemini" : "Antigravity"}
+                        </span>
                         <span className="k">
                           {member.totalReports} Laporan
                         </span>
