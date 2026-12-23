@@ -12,7 +12,8 @@ import {
   FiTrash2,
 } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
-import { dailyTasksApi } from "../services/api.js";
+import { dailyTasksApi, tasksApi } from "../services/api.js";
+import { extractTaskList, getTaskDates } from "../utils/taskMapper.js";
 
 const getTodayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -36,6 +37,34 @@ const emptyForm = () => ({
   documentationUrl: "",
 });
 
+const normalizePersonName = (value) =>
+  String(value || "").trim().replace(/\s+/g, " ").toLowerCase();
+
+const isTaskAssignedToUser = (task, user) => {
+  const rawAssignee =
+    task?.assignee || task?.pic || task?.penanggung_jawab || "";
+  const userName = normalizePersonName(
+    user?.nama || user?.name || user?.username || ""
+  );
+  if (!rawAssignee || !userName) return false;
+
+  const userFirst = userName.split(" ")[0];
+  const parts = String(rawAssignee)
+    .split(/[,/&]+/)
+    .map((p) => normalizePersonName(p))
+    .filter(Boolean);
+
+  return parts.some(
+    (part) =>
+      part === userName ||
+      (userFirst &&
+        userFirst.length >= 3 &&
+        (part === userFirst ||
+          part.startsWith(`${userFirst} `) ||
+          userName.startsWith(`${part} `)))
+  );
+};
+
 export default function MemberDashboardPage({
   currentUser,
   onLogout,
@@ -43,6 +72,8 @@ export default function MemberDashboardPage({
 }) {
   const navigate = useNavigate();
   const [reports, setReports] = useState([]);
+  const [myTeamTasks, setMyTeamTasks] = useState([]);
+  const [selectedTeamTaskId, setSelectedTeamTaskId] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [formData, setFormData] = useState(emptyForm);
@@ -59,12 +90,48 @@ export default function MemberDashboardPage({
     currentUser?.email ||
     "Peserta OJT";
 
+  const applyTeamTaskToForm = useCallback((task) => {
+    if (!task) return;
+    const { startDate, dueDate } = getTaskDates(task);
+    setFormData((prev) => ({
+      ...prev,
+      date: startDate || dueDate || getTodayIso(),
+      title: task.title || task.name || "",
+      description: task.description || task.desc || "",
+    }));
+  }, []);
+
   const loadReports = useCallback(async () => {
     setIsLoading(true);
     setError("");
     try {
-      const data = await dailyTasksApi.list();
-      setReports(Array.isArray(data) ? data : []);
+      const [reportsData, tasksRes] = await Promise.all([
+        dailyTasksApi.list(),
+        tasksApi.list().catch(() => []),
+      ]);
+      setReports(Array.isArray(reportsData) ? reportsData : []);
+
+      const allTasks = extractTaskList(tasksRes);
+      const ownedTasks = allTasks.filter((task) =>
+        isTaskAssignedToUser(task, currentUser)
+      );
+      setMyTeamTasks(ownedTasks);
+
+      if (ownedTasks.length > 0) {
+        const firstTask = ownedTasks[0];
+        const firstId = String(firstTask.id ?? firstTask.code ?? "0");
+        setSelectedTeamTaskId((prev) => prev || firstId);
+        setFormData((prev) => {
+          if (prev.title || prev.description) return prev;
+          const { startDate, dueDate } = getTaskDates(firstTask);
+          return {
+            ...prev,
+            date: startDate || dueDate || getTodayIso(),
+            title: firstTask.title || firstTask.name || "",
+            description: firstTask.description || firstTask.desc || "",
+          };
+        });
+      }
     } catch (err) {
       setError(
         err.response?.data?.error ||
@@ -74,7 +141,7 @@ export default function MemberDashboardPage({
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [currentUser]);
 
   useEffect(() => {
     loadReports();
@@ -104,6 +171,21 @@ export default function MemberDashboardPage({
   const handleChange = (event) => {
     const { name, value } = event.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSelectTeamTask = (event) => {
+    const taskId = event.target.value;
+    setSelectedTeamTaskId(taskId);
+    if (!taskId) {
+      setFormData(emptyForm());
+      return;
+    }
+    const matched = myTeamTasks.find(
+      (task, idx) => String(task.id ?? task.code ?? idx) === taskId
+    );
+    if (matched) {
+      applyTeamTaskToForm(matched);
+    }
   };
 
   const handleStartEdit = (report) => {
@@ -162,6 +244,7 @@ export default function MemberDashboardPage({
         const created = await dailyTasksApi.create(payload);
         setReports((prev) => [created, ...prev]);
         onShowToast?.("Laporan Daily Task berhasil dikirim.");
+        setSelectedTeamTaskId("");
         setFormData(emptyForm());
       }
     } catch (err) {
@@ -269,6 +352,44 @@ export default function MemberDashboardPage({
                 onSubmit={handleSubmit}
                 style={{ display: "flex", flexDirection: "column", gap: 14 }}
               >
+                {!editingId && myTeamTasks.length > 0 ? (
+                  <div
+                    className="field"
+                    style={{
+                      padding: 12,
+                      borderRadius: 10,
+                      background: "var(--alt)",
+                      border: "1px solid var(--line)",
+                    }}
+                  >
+                    <label htmlFor="dt-team-task">
+                      Isi Otomatis dari Tugas Tim Saya ({myTeamTasks.length})
+                    </label>
+                    <select
+                      id="dt-team-task"
+                      className="input"
+                      value={selectedTeamTaskId}
+                      onChange={handleSelectTeamTask}
+                    >
+                      <option value="">— Isi manual —</option>
+                      {myTeamTasks.map((task, idx) => {
+                        const optionId = String(task.id ?? task.code ?? idx);
+                        const labelCode = task.code ? `[${task.code}] ` : "";
+                        return (
+                          <option key={optionId} value={optionId}>
+                            {labelCode}
+                            {task.title || task.name}
+                          </option>
+                        );
+                      })}
+                    </select>
+                    <span className="sm mut" style={{ fontSize: 11 }}>
+                      Otomatis mengisi tanggal, judul, dan deskripsi dari tugas
+                      tim Anda.
+                    </span>
+                  </div>
+                ) : null}
+
                 <div className="form-grid">
                   <div className="field">
                     <label htmlFor="dt-date">Tanggal Kegiatan *</label>
