@@ -28,6 +28,7 @@ export default function Header({ currentUser }) {
           {currentUser ? (
             <NavLink to={dashboardPath}>{dashboardLabel}</NavLink>
           ) : null}
+          <NavLink to="/antigravity">Antigravity</NavLink>     
         </nav>
 
         <div className="hd-act" style={{ display: "flex", alignItems: "center", gap: "10px" }}>

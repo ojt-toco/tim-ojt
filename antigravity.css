@@ -1,0 +1,313 @@
+/* Warna ada di variabel. Sesuaikan dengan tema Website OJT. */
+.toco {
+  --toco-primary: #4f46e5;
+  --toco-primary-dark: #3730a3;
+  --toco-bg: #f8fafc;
+  --toco-card: #ffffff;
+  --toco-text: #0f172a;
+  --toco-muted: #64748b;
+  --toco-border: #e2e8f0;
+  --toco-radius: 14px;
+
+  background: var(--toco-bg);
+  color: var(--toco-text);
+  font-family: inherit;
+  line-height: 1.6;
+  padding-bottom: 4rem;
+}
+
+.toco * {
+  box-sizing: border-box;
+}
+
+/* Hero */
+.toco-hero {
+  text-align: center;
+  position: static;
+  padding: 4rem 1.25rem 3rem;
+  background: linear-gradient(135deg, #eef2ff, #f8fafc);
+}
+.toco-eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.8rem;
+  color: var(--toco-primary);
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+}
+.toco-hero h1 {
+  font-size: clamp(2rem, 6vw, 3.25rem);
+  margin: 0 0 1rem;
+  line-height: 1.15;
+}
+.toco-hero h1 span {
+  display: block;
+  font-size: 0.5em;
+  font-weight: 500;
+  color: var(--toco-muted);
+}
+.toco-lead {
+  max-width: 640px;
+  margin: 0 auto 1.5rem;
+  color: var(--toco-muted);
+}
+.toco-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.toco-btn {
+  display: inline-block;
+  padding: 0.7rem 1.4rem;
+  border-radius: 999px;
+  background: var(--toco-primary);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+  border: 2px solid var(--toco-primary);
+  transition: background 0.2s;
+}
+.toco-btn:hover {
+  background: var(--toco-primary-dark);
+  border-color: var(--toco-primary-dark);
+}
+.toco-btn--ghost {
+  background: transparent;
+  color: var(--toco-primary);
+}
+.toco-btn--ghost:hover {
+  color: #fff;
+}
+
+/* Nav */
+.toco-nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 0.75rem 1rem;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--toco-border);
+}
+.toco-nav a {
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  color: var(--toco-text);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+.toco-nav a:hover {
+  background: #eef2ff;
+  color: var(--toco-primary);
+}
+
+/* Section */
+.toco-section {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 0;
+  scroll-margin-top: 4rem;
+}
+.toco-section h2 {
+  font-size: 1.6rem;
+  margin: 0 0 1.5rem;
+}
+
+/* Grid & card */
+.toco-grid {
+  display: grid;
+  gap: 1rem;
+}
+.toco-grid--2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+.toco-grid--3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+.toco-card {
+  background: var(--toco-card);
+  border: 1px solid var(--toco-border);
+  border-radius: var(--toco-radius);
+  padding: 1.25rem;
+}
+.toco-card--wide {
+  grid-column: 1 / -1;
+}
+.toco-card h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+.toco-card p {
+  margin: 0;
+  color: var(--toco-muted);
+}
+
+/* Fitur */
+.toco-features {
+  display: grid;
+  gap: 1.25rem;
+}
+.toco-feature {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  background: var(--toco-card);
+  border: 1px solid var(--toco-border);
+  border-radius: var(--toco-radius);
+  overflow: hidden;
+}
+.toco-feature:nth-child(even) .toco-feature__media {
+  order: 2;
+}
+.toco-feature__body {
+  padding: 1.5rem;
+}
+.toco-feature__body h3 {
+  margin: 0.5rem 0 0.75rem;
+  font-size: 1.25rem;
+}
+.toco-feature__body p {
+  margin: 0 0 0.6rem;
+  color: var(--toco-muted);
+}
+.toco-feature__body strong {
+  color: var(--toco-text);
+}
+.toco-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  padding: 0.15rem 0.7rem;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: var(--toco-primary);
+  font-weight: 600;
+}
+
+/* Gambar */
+.toco-img {
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
+  object-fit: cover;
+  display: block;
+}
+.toco-placeholder {
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1rem;
+  background: repeating-linear-gradient(
+    45deg,
+    #f1f5f9,
+    #f1f5f9 12px,
+    #e8edf3 12px,
+    #e8edf3 24px
+  );
+  color: var(--toco-muted);
+  font-size: 0.85rem;
+}
+.toco-figure {
+  margin: 0;
+  background: var(--toco-card);
+  border: 1px solid var(--toco-border);
+  border-radius: var(--toco-radius);
+  overflow: hidden;
+}
+.toco-figure .toco-img,
+.toco-figure .toco-placeholder {
+  height: 200px;
+}
+.toco-figure figcaption {
+  padding: 0.75rem 1rem;
+  font-size: 0.9rem;
+  color: var(--toco-muted);
+}
+
+/* Tags & list */
+.toco-tags,
+.toco-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.toco-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.toco-tags li {
+  padding: 0.25rem 0.75rem;
+  background: #eef2ff;
+  color: var(--toco-primary-dark);
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+.toco-list li {
+  position: relative;
+  padding-left: 1.1rem;
+  margin-bottom: 0.3rem;
+  color: var(--toco-muted);
+}
+.toco-list li::before {
+  content: "•";
+  position: absolute;
+  left: 0;
+  color: var(--toco-primary);
+}
+
+/* Tim */
+.toco-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--toco-primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  margin-bottom: 0.75rem;
+}
+.toco-role {
+  font-size: 0.9rem;
+  margin-bottom: 0.75rem !important;
+}
+
+/* Responsif */
+@media (max-width: 860px) {
+  .toco-grid--3 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .toco-feature {
+    grid-template-columns: 1fr;
+  }
+  .toco-feature:nth-child(even) .toco-feature__media {
+    order: 0;
+  }
+}
+@media (max-width: 560px) {
+  .toco-grid--2,
+  .toco-grid--3 {
+    grid-template-columns: 1fr;
+  }
+  .toco-hero {
+    padding: 3rem 1rem 2rem;
+  }
+  .toco-nav {
+    justify-content: flex-start;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+  .toco-nav a {
+    white-space: nowrap;
+  }
+}
