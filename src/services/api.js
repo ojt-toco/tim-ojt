@@ -78,8 +78,17 @@ export const login = async (credentials) => {
 };
 
 export const logout = () => setAuthToken(null);
+export const deleteAccount = () => api.delete("/api/auth/me").then((res) => res.data);
 export const tasksApi = createCrudMethods("/api/tasks");
 export const studentsApi = createCrudMethods("/api/students");
+export const usersApi = {
+  listMembers: () => api.get("/api/users", { params: { role: "member" } }).then((res) => res.data),
+};
+export const dailyTasksApi = {
+  ...createCrudMethods("/api/daily-tasks"),
+  submitFeedback: (id, feedback) =>
+    api.put(`/api/daily-tasks/${id}/feedback`, { feedback }).then((res) => res.data),
+};
 const baseAchievementsApi = createCrudMethods("/api/achievements");
 
 export const achievementsApi = {

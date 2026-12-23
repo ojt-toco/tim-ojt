@@ -7,6 +7,8 @@ import Toast from "./components/Toast.jsx";
 import { statuses, tasks } from "./data/ojtData.js";
 import BerandaPage from "./pages/BerandaPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
+import MemberDashboardPage from "./pages/MemberDashboardPage.jsx";
+import PembimbingDashboardPage from "./pages/PembimbingDashboardPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import SiswaFormPage from "./pages/SiswaFormPage.jsx";
@@ -31,6 +33,8 @@ const routeTitles = {
   "/siswa": "Daftar siswa",
   "/siswa/tambah": "Tambah Siswa",
   "/profile": "Profile",
+  "/member": "Dashboard Member",
+  "/pembimbing": "Dashboard Pembimbing",
   "/login": "Login",
   "/register": "Register",
 };
@@ -168,6 +172,35 @@ function App() {
 
           {/* Halaman Terkunci (Wajib login) */}
           <Route
+            path="/member"
+            element={
+              <ProtectedRoute currentUser={currentUser} allowedRoles={["member"]}>
+                <MemberDashboardPage
+                  currentUser={currentUser}
+                  onLogout={handleLogout}
+                  onShowToast={showToast}
+                />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/pembimbing"
+            element={
+              <ProtectedRoute
+                currentUser={currentUser}
+                allowedRoles={["pembimbing", "admin"]}
+              >
+                <PembimbingDashboardPage
+                  currentUser={currentUser}
+                  onLogout={handleLogout}
+                  onShowToast={showToast}
+                />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
             path="/profile"
             element={
               <ProtectedRoute currentUser={currentUser}>
@@ -184,7 +217,7 @@ function App() {
           <Route
             path="/tugas/tambah"
             element={
-              <ProtectedRoute currentUser={currentUser}>
+              <ProtectedRoute currentUser={currentUser} allowedRoles={["member", "admin"]}>
                 <TugasFormPage onShowToast={showToast} />
               </ProtectedRoute>
             }
@@ -193,7 +226,7 @@ function App() {
           <Route
             path="/tugas/edit/:id"
             element={
-              <ProtectedRoute currentUser={currentUser}>
+              <ProtectedRoute currentUser={currentUser} allowedRoles={["member", "admin"]}>
                 <TugasFormPage onShowToast={showToast} />
               </ProtectedRoute>
             }
@@ -203,7 +236,7 @@ function App() {
           <Route
             path="/tugas/antigravity/tambah"
             element={
-              <ProtectedRoute currentUser={currentUser}>
+              <ProtectedRoute currentUser={currentUser} allowedRoles={["member", "admin"]}>
                 <TaskFormPage onShowToast={showToast} />
               </ProtectedRoute>
             }
@@ -212,7 +245,7 @@ function App() {
           <Route
             path="/tugas/antigravity/edit/:id"
             element={
-              <ProtectedRoute currentUser={currentUser}>
+              <ProtectedRoute currentUser={currentUser} allowedRoles={["member", "admin"]}>
                 <TaskFormPage onShowToast={showToast} />
               </ProtectedRoute>
             }
@@ -221,7 +254,7 @@ function App() {
           <Route
             path="/siswa/tambah"
             element={
-              <ProtectedRoute currentUser={currentUser}>
+              <ProtectedRoute currentUser={currentUser} allowedRoles={["member", "admin"]}>
                 <SiswaFormPage
                   currentUser={currentUser}
                   onShowToast={showToast}
@@ -233,7 +266,7 @@ function App() {
           <Route
             path="/siswa/edit/:id"
             element={
-              <ProtectedRoute currentUser={currentUser}>
+              <ProtectedRoute currentUser={currentUser} allowedRoles={["member", "admin"]}>
                 <SiswaFormPage
                   currentUser={currentUser}
                   onShowToast={showToast}

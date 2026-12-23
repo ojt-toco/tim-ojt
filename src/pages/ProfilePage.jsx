@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { FiEdit2, FiExternalLink, FiPlus } from "react-icons/fi";
+import { FiEdit2, FiExternalLink, FiPlus, FiTrash2 } from "react-icons/fi";
 import { Link, useNavigate } from "react-router-dom";
-import { studentsApi } from "../services/api.js";
+import { deleteAccount, studentsApi } from "../services/api.js";
+import { getRoleHomePath } from "../utils/authStorage.js";
 import {
   extractStudentList,
   isStudentOwner,
@@ -22,9 +23,19 @@ export default function ProfilePage({ currentUser, onLogout, onShowToast }) {
   const [myStudent, setMyStudent] = useState(null);
   const [isLoadingStudent, setIsLoadingStudent] = useState(true);
   const [studentError, setStudentError] = useState("");
+  const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const userRole = String(currentUser?.role || "member").toLowerCase();
+  const isPembimbing = userRole === "pembimbing" || userRole === "admin";
+  const roleLabel =
+    userRole === "pembimbing"
+      ? "Pembimbing (Supervisor/Mentor)"
+      : userRole === "admin"
+        ? "Admin"
+        : "Member (Peserta OJT)";
 
   useEffect(() => {
-    if (!currentUser) {
+    if (!currentUser || isPembimbing) {
       setMyStudent(null);
       setIsLoadingStudent(false);
       return undefined;
@@ -58,7 +69,7 @@ export default function ProfilePage({ currentUser, onLogout, onShowToast }) {
     return () => {
       ignore = true;
     };
-  }, [currentUser]);
+  }, [currentUser, isPembimbing]);
 
   if (!currentUser) {
     return (
@@ -90,6 +101,22 @@ export default function ProfilePage({ currentUser, onLogout, onShowToast }) {
     onLogout?.();
     onShowToast?.("Anda telah keluar.");
     navigate("/login");
+  };
+
+  const handleDeleteAccount = async () => {
+    if (isDeletingAccount) return;
+    setIsDeletingAccount(true);
+    try {
+      await deleteAccount();
+      onLogout?.();
+      onShowToast?.("Akun Anda berhasil dihapus.");
+      navigate("/login");
+    } catch (err) {
+      onShowToast?.(
+        err.response?.data?.error || "Gagal menghapus akun."
+      );
+      setIsDeletingAccount(false);
+    }
   };
 
   return (
@@ -162,9 +189,38 @@ export default function ProfilePage({ currentUser, onLogout, onShowToast }) {
                   <div style={{ fontWeight: 600 }}>{currentUser.email}</div>
                 </div>
               ) : null}
+
+              <div>
+                <div className="sm mut">Peran / Role</div>
+                <div style={{ marginTop: "4px" }}>
+                  <span className={`badge ${isPembimbing ? "g" : "a"}`}>
+                    {roleLabel}
+                  </span>
+                </div>
+              </div>
             </div>
 
-            <div style={{ marginBottom: "24px" }}>
+            {isPembimbing ? (
+              <div
+                style={{
+                  padding: "16px",
+                  borderRadius: "10px",
+                  border: "1px solid var(--line)",
+                  background: "var(--alt)",
+                  marginBottom: "24px",
+                }}
+              >
+                <div className="eyebrow" style={{ marginBottom: "6px" }}>
+                  PERAN PEMBIMBING
+                </div>
+                <p className="sm mut" style={{ margin: 0 }}>
+                  Anda masuk sebagai Pembimbing. Anda dapat memantau laporan
+                  Daily Task seluruh peserta OJT serta memberikan komentar,
+                  evaluasi, dan arahan melalui Dashboard Pembimbing.
+                </p>
+              </div>
+            ) : (
+              <div style={{ marginBottom: "24px" }}>
               <div
                 style={{
                   display: "flex",
@@ -280,20 +336,85 @@ export default function ProfilePage({ currentUser, onLogout, onShowToast }) {
                   </p>
                 </div>
               )}
-            </div>
+              </div>
+            )}
 
             <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+              <Link className="btn p" to={getRoleHomePath(currentUser)}>
+                {isPembimbing ? "Dashboard Pembimbing" : "Daily Task Saya"}
+              </Link>
               <Link className="btn" to="/">
                 ← Kembali ke Beranda
               </Link>
               <button
                 type="button"
-                className="btn p"
+                className="btn"
+                style={{ color: "#d93848" }}
                 onClick={handleLogoutClick}
               >
                 Keluar
               </button>
             </div>
+
+            {userRole !== "admin" ? (
+              <div
+                style={{
+                  marginTop: "24px",
+                  paddingTop: "18px",
+                  borderTop: "1px solid var(--line)",
+                }}
+              >
+                {!confirmDeleteAccount ? (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    style={{ color: "#d93848", borderColor: "#f3c5ca" }}
+                    onClick={() => setConfirmDeleteAccount(true)}
+                  >
+                    <FiTrash2 size={14} /> Hapus Akun
+                  </button>
+                ) : (
+                  <div
+                    style={{
+                      padding: "14px",
+                      borderRadius: "10px",
+                      border: "1px solid #f3c5ca",
+                      background: "var(--alt)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "10px",
+                    }}
+                  >
+                    <p className="sm" style={{ margin: 0, fontWeight: 500 }}>
+                      Yakin ingin menghapus akun Anda secara permanen? Tindakan ini tidak dapat dibatalkan.
+                    </p>
+                    <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        style={{
+                          background: "#d93848",
+                          color: "#fff",
+                          borderColor: "#d93848",
+                        }}
+                        disabled={isDeletingAccount}
+                        onClick={handleDeleteAccount}
+                      >
+                        {isDeletingAccount ? "Menghapus..." : "Ya, Hapus Akun"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={isDeletingAccount}
+                        onClick={() => setConfirmDeleteAccount(false)}
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

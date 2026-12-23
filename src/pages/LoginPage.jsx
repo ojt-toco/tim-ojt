@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { login } from "../services/api";
-import { findRegisteredUser } from "../utils/authStorage.js";
+import { findRegisteredUser, getRoleHomePath } from "../utils/authStorage.js";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 
 function getUserInitial(user) {
@@ -76,6 +76,7 @@ export default function LoginPage({ currentUser, onLogin, onShowToast }) {
         email: data?.user?.email || registeredUser?.email || trimmedEmail,
         nama: resolvedNama,
         username: data?.user?.username || resolvedNama,
+        role: String(data?.user?.role || registeredUser?.role || "member").toLowerCase(),
       };
 
       localStorage.setItem("user", JSON.stringify(userPayload));
@@ -83,7 +84,7 @@ export default function LoginPage({ currentUser, onLogin, onShowToast }) {
       onShowToast?.(
         `Berhasil masuk sebagai ${userPayload.nama || userPayload.email}`
       );
-      navigate("/");
+      navigate(getRoleHomePath(userPayload));
     } catch (err) {
       setError(
         err?.response?.data?.error ||
@@ -137,7 +138,13 @@ export default function LoginPage({ currentUser, onLogin, onShowToast }) {
               </p>
 
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                <Link className="btn p" to="/profile">
+                <Link className="btn p" to={getRoleHomePath(currentUser)}>
+                  {String(currentUser.role || "").toLowerCase() === "pembimbing" ||
+                  String(currentUser.role || "").toLowerCase() === "admin"
+                    ? "Dashboard Pembimbing"
+                    : "Dashboard Member"}
+                </Link>
+                <Link className="btn" to="/profile">
                   Profile Page
                 </Link>
                 <Link className="btn" to="/">

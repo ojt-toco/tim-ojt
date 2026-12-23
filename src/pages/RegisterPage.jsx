@@ -2,7 +2,7 @@ import { useState } from "react";
 import { FiEye, FiEyeOff, FiLock, FiMail, FiUser } from "react-icons/fi";
 import { Link, useNavigate } from "react-router-dom";
 import { register } from "../services/api";
-import { saveRegisteredUser } from "../utils/authStorage.js";
+import { getRoleHomePath, saveRegisteredUser } from "../utils/authStorage.js";
 
 export default function RegisterPage({ onLogin, onShowToast }) {
   const navigate = useNavigate();
@@ -10,6 +10,7 @@ export default function RegisterPage({ onLogin, onShowToast }) {
     nama: "",
     email: "",
     password: "",
+    role: "member",
   });
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -39,6 +40,7 @@ export default function RegisterPage({ onLogin, onShowToast }) {
         name: trimmedNama,
         email: trimmedEmail,
         password: formData.password,
+        role: formData.role,
       });
 
       // Simpan ke authStorage lokal sebagai cadangan
@@ -58,6 +60,7 @@ export default function RegisterPage({ onLogin, onShowToast }) {
         email: data?.user?.email || trimmedEmail,
         nama: resolvedNama,
         username: data?.user?.username || resolvedNama,
+        role: String(data?.user?.role || formData.role || "member").toLowerCase(),
       };
 
       // Simpan user ke localStorage & langsung login
@@ -65,7 +68,7 @@ export default function RegisterPage({ onLogin, onShowToast }) {
       onLogin?.(userPayload);
 
       onShowToast?.(`Akun ${resolvedNama} berhasil didaftarkan & masuk!`);
-      navigate("/");
+      navigate(getRoleHomePath(userPayload));
     } catch (error) {
       const message =
         error.response?.data?.error ||
@@ -173,6 +176,26 @@ export default function RegisterPage({ onLogin, onShowToast }) {
                   style={inputStyle}
                 />
               </div>
+            </div>
+
+            <div>
+              <label style={labelStyle} htmlFor="reg-role">
+                Peran Pengguna
+              </label>
+              <select
+                id="reg-role"
+                name="role"
+                value={formData.role}
+                onChange={handleChange}
+                style={{
+                  ...inputStyle,
+                  paddingLeft: "14px",
+                  marginTop: "6px",
+                }}
+              >
+                <option value="member">Member (Peserta OJT)</option>
+                <option value="pembimbing">Pembimbing (Supervisor/Mentor)</option>
+              </select>
             </div>
 
             <div>

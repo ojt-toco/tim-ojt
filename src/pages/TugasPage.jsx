@@ -128,6 +128,10 @@ export default function TugasPage({
     currentUser?.email ||
     "";
 
+  const isPembimbing =
+    String(currentUser?.role || "").toLowerCase() === "pembimbing";
+  const canManageTeamTasks = Boolean(currentUser) && !isPembimbing;
+
   const getDraft = (taskKey) =>
     commentDrafts[taskKey] || {
       name: defaultCommenterName,
@@ -458,6 +462,10 @@ export default function TugasPage({
       onShowToast?.("Masuk terlebih dahulu untuk mengubah status tugas.");
       return;
     }
+    if (!canManageTeamTasks) {
+      onShowToast?.("Akun Pembimbing tidak dapat mengubah status tugas tim.");
+      return;
+    }
     const currentStatus = toStatusIndex(task.status);
     const nextStatus = (currentStatus + 1) % statuses.length;
     const nextApiStatus = STATUS_API_VALUES[nextStatus];
@@ -497,6 +505,10 @@ export default function TugasPage({
   const handleCycleGeminiStatus = async (task) => {
     if (!currentUser) {
       onShowToast?.("Masuk terlebih dahulu untuk mengubah status tugas.");
+      return;
+    }
+    if (!canManageTeamTasks) {
+      onShowToast?.("Akun Pembimbing tidak dapat mengubah status tugas tim.");
       return;
     }
     if (task.id === undefined || task.id === null || updatingId === task.id) return;
@@ -677,7 +689,7 @@ export default function TugasPage({
             </p>
           )}
 
-          {currentUser ? (
+          {canManageTeamTasks ? (
             <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
               <button
                 type="button"
@@ -779,7 +791,7 @@ export default function TugasPage({
                 </p>
               )}
             </div>
-            {currentUser ? (
+            {canManageTeamTasks ? (
               <div className="task-actions">
                 <Link
                   className="btn-icon"
@@ -838,9 +850,11 @@ export default function TugasPage({
             Gemini. Setiap kontribusi membawa proyek lebih dekat ke tujuan.
           </p>
           <p className="sm" style={{ color: "var(--pri)", marginTop: 14 }}>
-            {currentUser
+            {canManageTeamTasks
               ? "Klik status pada kartu tugas untuk mengubahnya. Kedua tim terhubung langsung ke server."
-              : "Tampilan publik bersifat baca-saja. Masuk untuk menambah atau mengubah tugas."}
+              : isPembimbing
+                ? "Mode Pembimbing: Anda dapat memantau progres tugas tim tanpa mengubah atau menghapus tugas."
+                : "Tampilan publik bersifat baca-saja. Masuk untuk menambah atau mengubah tugas."}
           </p>
           <div className="grid g4" style={{ marginTop: 24 }}>
             <div className="card stat">
@@ -925,7 +939,7 @@ export default function TugasPage({
                     3 siswa / {antigravityTasks.length} tugas / {antigravityDoneCount} selesai
                   </small>
                 </div>
-                {currentUser ? (
+                {canManageTeamTasks ? (
                   <Link
                     to="/tugas/antigravity/tambah?team=antigravity"
                     className="btn p sm"
@@ -979,7 +993,7 @@ export default function TugasPage({
                     3 siswa / {geminiTasks.length} tugas / {geminiDoneCount} selesai
                   </small>
                 </div>
-                {currentUser ? (
+                {canManageTeamTasks ? (
                   <Link className="btn-add-task" to="/tugas/tambah">
                     <FiPlus size={14} /> Tambah Tugas
                   </Link>

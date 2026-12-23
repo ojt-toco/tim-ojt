@@ -1,4 +1,5 @@
 import { Link, NavLink } from "react-router-dom";
+import { getRoleHomePath } from "../utils/authStorage.js";
 
 function getUserInitial(user) {
   const name = user?.nama || user?.username || user?.name || user?.email || "U";
@@ -7,6 +8,10 @@ function getUserInitial(user) {
 
 export default function Header({ currentUser }) {
   const initial = getUserInitial(currentUser);
+  const role = String(currentUser?.role || "").toLowerCase();
+  const dashboardPath = getRoleHomePath(currentUser);
+  const dashboardLabel =
+    role === "pembimbing" || role === "admin" ? "Monitoring" : "Daily Task";
 
   return (
     <header className="hd">
@@ -20,6 +25,9 @@ export default function Header({ currentUser }) {
           <NavLink to="/target">Target</NavLink>
           <NavLink to="/tugas">Tugas tim</NavLink>
           <NavLink to="/siswa">Daftar siswa</NavLink>
+          {currentUser ? (
+            <NavLink to={dashboardPath}>{dashboardLabel}</NavLink>
+          ) : null}
         </nav>
 
         <div className="hd-act" style={{ display: "flex", alignItems: "center", gap: "10px" }}>

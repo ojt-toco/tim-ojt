@@ -92,6 +92,12 @@ export function getStoredUser() {
       tokenPayload?.username ||
       "";
 
+    const resolvedRole =
+      baseUser.role ||
+      legacyUser?.role ||
+      tokenPayload?.role ||
+      "member";
+
     return {
       ...baseUser,
       ...(resolvedId !== null && resolvedId !== undefined
@@ -99,6 +105,7 @@ export function getStoredUser() {
         : {}),
       ...(resolvedEmail ? { email: resolvedEmail } : {}),
       ...(resolvedName && !baseUser.nama ? { nama: resolvedName } : {}),
+      role: String(resolvedRole).toLowerCase(),
     };
   } catch {
     return null;
@@ -138,6 +145,14 @@ export function clearStoredUser() {
   } catch {
     // Ignore storage errors
   }
+}
+
+export function getRoleHomePath(user) {
+  const role = String(user?.role || "").toLowerCase();
+  if (role === "pembimbing" || role === "admin") {
+    return "/pembimbing";
+  }
+  return "/member";
 }
 
 export function getRegisteredUsers() {
